@@ -19,8 +19,14 @@ const SAVE_KEY = 'electranoid.dat';
 
 export class App {
   static async create(canvas, base = './') {
+    // ENOID.RES as shipped; some hosts only serve text, so fall back to a base64 copy
+    const loadRes = async () => {
+      try { const r = await fetch(base + 'data/ENOID.RES'); if (r.ok) return await r.arrayBuffer(); } catch (e) { }
+      const j = await fetch(base + 'data/enoid-res.json').then(r => r.json());
+      return b64(j.base64).buffer;
+    };
     const [resBuf, exe, grabs] = await Promise.all([
-      fetch(base + 'data/ENOID.RES').then(r => r.arrayBuffer()),
+      loadRes(),
       fetch(base + 'data/exe.json').then(r => r.json()),
       fetch(base + 'data/sprites.json').then(r => r.json()),
     ]);
