@@ -8,6 +8,7 @@ async function boot() {
   const [app, order] = await Promise.all([App.create(canvas), fetch('data/order.json').then(r => r.json())]);
   const shell = new Shell(app, order);
   window.electranoid = { app, shell };
+  app.bindTextField(document.getElementById('nameField'), document.getElementById('nameForm'), document.getElementById('typeHint'));
   app.sys.onUserGesture = () => app.snd.unlock();
   const go = () => {
     start.remove();

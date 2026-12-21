@@ -6,6 +6,7 @@ import { Resources, Picture } from './res.js';
 import { Sys } from './sys.js';
 import { UI } from './ui.js';
 import { Sound } from './sound.js';
+import { SCORE_SERVER } from './config.js';
 
 class DataSegment {
   constructor(bytes) { this.b = bytes; }
@@ -69,6 +70,68 @@ export class App {
     const { soundSource, sfxOn, musicOn, mouseSens, names, scores } = this;
     try { localStorage.setItem(SAVE_KEY, JSON.stringify({ soundSource, sfxOn, musicOn, mouseSens, names, scores })); } catch (e) { }
   }
+  // ---- name entry on phones -------------------------------------------------
+  // The canvas can't raise a phone keyboard, so name entry uses a hidden text
+  // field. Phones only open the keyboard from a tap, hence the hint button.
+  bindTextField(field, form, hint) {
+    this.textField = field; this.textHint = hint;
+    form.addEventListener('submit', e => { e.preventDefault(); this.sys.keys.push(13); });
+    const focus = () => { if (this.textEntry) field.focus({ preventScroll: true }); };
+    hint.addEventListener('click', focus);
+    this.sys.onTap = focus;
+    const update = () => hint.classList.toggle('show', !!this.textEntry && document.activeElement !== field && matchMedia('(pointer: coarse)').matches);
+    field.addEventListener('focus', update); field.addEventListener('blur', update);
+    this.updateHint = update;
+  }
+  beginTextEntry(value) {
+    this.textEntry = true;
+    const f = this.textField; if (!f) return;
+    f.value = value;
+    try { f.focus({ preventScroll: true }); } catch (e) { }
+    this.updateHint();
+  }
+  endTextEntry() {
+    this.textEntry = false;
+    const f = this.textField; if (!f) return;
+    f.blur(); f.value = '';
+    this.updateHint();
+  }
+
+  // ---- shared top 10 (worker/worker.js) ---------------------------------
+  setTable(t) {
+    if (!t || !Array.isArray(t.names) || !Array.isArray(t.scores) || t.names.length < 10) return;
+    this.names = t.names.slice(0, 10).map(n => String(n).replace(/[^\x20-\x7e]/g, '').slice(0, 16) || 'Anonymous');
+    this.scores = t.scores.slice(0, 10).map(n => Math.max(0, Math.floor(+n) || 0));
+    this.saveSettings();
+  }
+  async fetchScores() {
+    if (!SCORE_SERVER) return false;
+    try {
+      const r = await fetch(SCORE_SERVER.replace(/\/$/, '') + '/scores', { cache: 'no-store' });
+      if (!r.ok) return false;
+      this.setTable(await r.json());
+      return true;
+    } catch (e) { return false; }
+  }
+  async postScore(name, score) {
+    if (!SCORE_SERVER) return false;
+    try {
+      const r = await fetch(SCORE_SERVER.replace(/\/$/, '') + '/scores', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, score }),
+      });
+      if (!r.ok) return false;
+      this.setTable(await r.json());
+      return true;
+    } catch (e) { return false; }
+  }
+  // wait for a promise from game code, without freezing the screen
+  *wait(promise, ms = 4000) {
+    let done = false;
+    promise.then(() => { done = true; }, () => { done = true; });
+    const end = this.sys.clock + ms;
+    while (!done && this.sys.clock < end) yield this.sys.clock + 20;
+  }
+
   // 0000:0145
   applySettings() {
     this.sys.setSensitivity([0x1e, 0x32, 0x46][this.mouseSens]);

@@ -33,7 +33,22 @@ ES modules and the AudioWorklet need a real HTTP origin; opening the file direct
 | Speed up animations | Hold Shift |
 | Menu hotkeys | The red letter on each button |
 
-Touch works too: drag to move, tap to click, two-finger tap to pause.
+On a phone or tablet: in menus, tap a button. During play, drag anywhere to move the paddle (it moves by however far you drag) and tap quickly to launch or fire, so a finger resting on the screen won't let go of a caught ball. Tap with two fingers to pause. On the name entry screen, tap to bring up the keyboard.
+
+## Shared top 10
+
+By default each browser keeps its own top 10. To share one table between everyone who plays, deploy the small Cloudflare Worker in `worker/` (free plan is enough):
+
+```
+cd worker
+npx wrangler login
+npx wrangler kv namespace create SCORES      # copy the id it prints into wrangler.toml
+npx wrangler deploy                          # prints the Worker's URL
+```
+
+Then put that URL in `src/config.js`, for example `export const SCORE_SERVER = 'https://electranoid-scores.yourname.workers.dev';`, and push. `ALLOWED_ORIGINS` in `wrangler.toml` lists the sites allowed to use it (set to the GitHub Pages address). `node worker/test.mjs` runs the Worker's tests.
+
+The top 10 shows after the intro and after each game. The game runs in the browser, so a determined player could post a fake score; the Worker only rejects malformed entries.
 
 ## What matches the original
 
@@ -43,7 +58,7 @@ Touch works too: drag to move, tap to click, two-finger tap to pause.
 - 70 Hz frame timing tied to the VGA retrace, as in the original.
 - Menus, instructions (18 pages), top 10 with name entry, setup, help popups, the demo mode, and the ordering-information screens shown on quit.
 - Music and effects through a small YM3812 (OPL2) synthesizer that replays the original `.FMF` tunes and the FM instrument data. The PC speaker option is also emulated.
-- Settings and high scores are saved in `localStorage` in place of `ENOID.DAT`.
+- Settings are saved in `localStorage` in place of `ENOID.DAT`, and so are high scores unless the shared top 10 is set up.
 
 Screens were compared against the original running in DOSBox; menus and instruction pages are pixel-identical apart from the randomly bouncing menu balls.
 
@@ -51,6 +66,7 @@ Screens were compared against the original running in DOSBox; menus and instruct
 
 - The OPL2 synthesizer is an approximation of the Yamaha chip, so instrument timbres are close to the original rather than bit-exact. Note pitches and timing follow the original driver.
 - The browser mouse is absolute: the paddle follows the pointer's position. The original read relative mouse movement through the DOS mouse driver, so the Mouse Sens setting is kept and saved but doesn't change paddle speed.
+- The top 10 also appears right after the intro, which the original didn't do.
 - The first click or key press is needed before audio can start (browser autoplay rules), so the DOS start-up text doubles as a "press any key" screen.
 
 ## Layout
@@ -65,6 +81,8 @@ src/game.js         gameplay                                     (segment 0451)
 src/shell.js        intro, menus, top 10, setup, order screens   (segment 0000)
 src/sound.js        sound front end                              (segments 0928, 0E89)
 src/opl-worklet.js  OPL2 synth, FM driver, music sequencer       (segments 0F08, 0E89)
+src/config.js       address of the shared top 10 Worker
+worker/             Cloudflare Worker that stores the shared top 10
 data/ENOID.RES      original resources (unchanged)
 data/exe.json       fonts, instruments and tables from ENOID.EXE
 data/sprites.json   sprite rectangles cut by the game's setup routine

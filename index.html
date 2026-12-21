@@ -21,10 +21,21 @@
   #start .w { color: #fff; }
   #start .blink { animation: blink 1s steps(1) infinite; }
   @keyframes blink { 50% { opacity: 0; } }
+  /* name entry: a real text field so phones show their keyboard */
+  #nameForm { position: fixed; left: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+  #nameField { font-size: 16px; width: 200px; }
+  #typeHint {
+    position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); display: none;
+    background: #0000aa; color: #fff; font: 15px/1.2 "Courier New", monospace; padding: 10px 14px;
+    border: 2px solid #aaa; cursor: pointer;
+  }
+  #typeHint.show { display: block; }
 </style>
 </head>
 <body>
 <canvas id="screen" width="320" height="200"></canvas>
+<form id="nameForm" autocomplete="off"><input id="nameField" maxlength="16" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Your name for the top 10"></form>
+<div id="typeHint">Tap here to type your name</div>
 <div id="start"><div>C:\&gt;ENOID.EXE
 <span class="bar">Electranoid Version 1.11s - Shareware Release      </span>
 Copyright (c) 1994,95 Pixel Painters Corporation

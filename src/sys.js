@@ -70,7 +70,7 @@ export class Sys {
 
   // ---- mouse (int 33h) --------------------------------------------------
   setMouse(x, y) {
-    if (this.locked) { this.mx = clamp(x, 0, 319); this.my = clamp(y, 0, 199); }
+    if (this.locked || this.touchRelative) { this.mx = clamp(x, 0, 319); this.my = clamp(y, 0, 199); }
     else { this.mouseOffsetX = 0; }
   }
   setSensitivity(n) { this.sensitivity = n; }
@@ -104,22 +104,54 @@ export class Sys {
       if (e.button === 2) this.btnRight = false;
     });
     c.addEventListener('contextmenu', e => e.preventDefault());
-    // touch: drag moves the mouse, tap is a left click
+    // Touch. In menus a tap clicks where you touch. During play (touchRelative)
+    // dragging anywhere moves the paddle by the drag distance, like the
+    // original's relative mouse, and only a quick tap counts as a click, so a
+    // finger resting on the screen doesn't keep launching the ball.
+    const tap = { x: 0, y: 0, t: 0, lx: 0, moved: false, fingers: 0 };
+    const pulse = which => {
+      if (which === 'right') { this.btnRight = true; setTimeout(() => { this.btnRight = false; }, 120); }
+      else { this.btnLeft = true; setTimeout(() => { this.btnLeft = false; }, 120); }
+    };
     c.addEventListener('touchstart', e => {
       e.preventDefault();
-      const t = e.touches[0]; const [x, y] = toScreen(t);
-      this.mx = clamp(x, 0, 319); this.my = clamp(y, 0, 199);
-      if (e.touches.length >= 2) this.btnRight = true; else this.btnLeft = true;
+      const t = e.touches[0], r = c.getBoundingClientRect();
+      tap.fingers = Math.max(tap.fingers, e.touches.length);
+      if (e.touches.length === 1) {
+        tap.x = t.clientX; tap.y = t.clientY; tap.lx = t.clientX; tap.t = performance.now(); tap.moved = false;
+        if (!this.touchRelative) {
+          const [x, y] = toScreen(t);
+          this.mx = clamp(x, 0, 319); this.my = clamp(y, 0, 199);
+        }
+      }
+      tap.scale = 320 / r.width;
       if (this.onUserGesture) this.onUserGesture();
     }, { passive: false });
     c.addEventListener('touchmove', e => {
       e.preventDefault();
-      const t = e.touches[0]; const [x, y] = toScreen(t);
-      this.mx = clamp(x, 0, 319); this.my = clamp(y, 0, 199);
+      const t = e.touches[0];
+      if (Math.hypot(t.clientX - tap.x, t.clientY - tap.y) > 12) tap.moved = true;
+      if (this.touchRelative) {
+        this.mx = clamp(this.mx + (t.clientX - tap.lx) * tap.scale, 0, 319);
+        tap.lx = t.clientX;
+      } else {
+        const [x, y] = toScreen(t);
+        this.mx = clamp(x, 0, 319); this.my = clamp(y, 0, 199);
+      }
     }, { passive: false });
-    c.addEventListener('touchend', e => { e.preventDefault(); if (!e.touches.length) { this.btnLeft = false; this.btnRight = false; } }, { passive: false });
+    c.addEventListener('touchend', e => {
+      e.preventDefault();
+      if (e.touches.length) return;
+      const quick = performance.now() - tap.t < 350 && !tap.moved;
+      if (tap.fingers >= 2) pulse('right');
+      else if (quick) pulse('left');
+      tap.fingers = 0;
+      if (this.onTap) this.onTap();
+      if (this.onUserGesture) this.onUserGesture();
+    }, { passive: false });
     document.addEventListener('pointerlockchange', () => { this.locked = document.pointerLockElement === c; });
     window.addEventListener('keydown', e => {
+      if (e.target && e.target.tagName === 'INPUT') return;
       if (e.key === 'Shift') this.shift = true;
       const code = keyCode(e);
       if (code !== null) { this.keys.push(code); if (this.keys.length > 16) this.keys.shift(); e.preventDefault(); }

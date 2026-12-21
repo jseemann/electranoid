@@ -1392,6 +1392,7 @@ export class Game {
     this.bLastActive = null;
     yield* this.ready();
     g.setClip(0x3f, 4, 0x13b, 0xc7);
+    sys.touchRelative = true;
     this.app.mouseX = this.px;
     sys.setMouse(this.px, 0xb9);
     yield* sys.retrace();
@@ -1462,9 +1463,15 @@ export class Game {
           if (!this.morphing) { this.applyPellet(0x63); this.ballLost = true; this.paddleVisible = 1; }
         }
       }
-      if (this.app.consumeRightClick() && !this.exitOpen && !this.exitAnim) yield* this.pause();
+      if (this.app.consumeRightClick() && !this.exitOpen && !this.exitAnim) {
+        sys.touchRelative = false;
+        yield* this.pause();
+        sys.touchRelative = true;
+        sys.setMouse(this.app.mouseX, 0xb9);
+      }
       if (this.paddleDead || this.quit || this.levelDone) break;
     }
+    sys.touchRelative = false;
     if (this.paddleDead || this.levelDone) {
       this.cleared = this.busy();
       this.clearField();

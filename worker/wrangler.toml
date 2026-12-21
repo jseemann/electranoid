@@ -1,0 +1,12 @@
+name = "electranoid-scores"
+main = "worker.js"
+compatibility_date = "2024-11-01"
+
+# Run `npx wrangler kv namespace create SCORES` and paste the id it prints here.
+[[kv_namespaces]]
+binding = "SCORES"
+id = "PASTE_KV_NAMESPACE_ID_HERE"
+
+[vars]
+# Comma-separated list of sites allowed to read and post scores, or "*".
+ALLOWED_ORIGINS = "https://jseemann.github.io"

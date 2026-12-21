@@ -379,8 +379,9 @@ export class Shell {
   }
 
   // ---- 0000:1202 top 10 ---------------------------------------------------------
-  *top10(fromGame) {
+  *top10(fromGame, refresh = true) {
     const app = this.app, g = this.g, ui = this.ui;
+    if (refresh) yield* app.wait(app.fetchScores(), 2500);
     this.header(3);
     ui.clearButtons();
     ui.addButton(0, 0x6e, 0xaf, 2, '~Continue', '\rC', 1, 0x14);
@@ -399,11 +400,12 @@ export class Shell {
   // 0000:1764 after a game: high score entry
   *gameEnd(score) {
     const app = this.app;
+    yield* app.wait(app.fetchScores(), 2500);
     let ranked = false;
     for (let i = 0; i <= 9; i++) {
       if (score > app.scores[i]) { ranked = true; yield* this.enterName(i, score); break; }
     }
-    yield* this.top10(!ranked);
+    yield* this.top10(!ranked, false);
   }
   // 0000:13BD name entry
   *enterName(rank, score) {
@@ -430,7 +432,14 @@ export class Shell {
     yield* app.fadeIn();
     let name = '';
     sys.flushKeys();
-    for (;;) {
+    // fits the box the way the original checks it: under 0x7e pixels, 16 chars
+    const fit = v => {
+      v = v.replace(/[^\x20-\x7e]/g, '');
+      app.setFont('stop');
+      while (v.length && (v.length > 16 || g.textWidth(v) >= 0x7e)) v = v.slice(0, -1);
+      return v;
+    };
+    const draw = () => {
       g.textGradient = false;
       app.setFont('stop');
       g.bg = 0xff;
@@ -444,20 +453,36 @@ export class Shell {
       g.draw(cx + 1, y1 + 0xa, app.ballSpr[0], 1);
       g.copyRect(x1 + 5, y1 + 5, x2 - 5, y2 - 5, 1, 2);
       g.copyRect(x1 + 5, y1 + 5, x2 - 5, y2 - 5, 1, 0);
-      let k = 0;
-      while (!k) {
-        sys.flushKeys();
-        this.cursorOnTop = false;
-        for (;;) { this.moveBalls(); if (sys.keyPressed()) break; yield sys.clock + 5; }
-        k = sys.readKey();
+    };
+    const field = app.textField;
+    app.beginTextEntry('');
+    draw();
+    let done = false;
+    while (!done) {
+      this.cursorOnTop = false;
+      this.moveBalls();
+      let changed = false;
+      if (field && document.activeElement === field) {
+        const v = fit(field.value);
+        if (v !== field.value) field.value = v;
+        if (v !== name) { name = v; changed = true; }
       }
-      if (k >= 0x20 && k <= 0x7f && g.textWidth(name + String.fromCharCode(k)) < 0x7e && name.length < 16) name += String.fromCharCode(k);
-      if (k === 8 && name.length) name = name.slice(0, -1);
-      if (k === 13) break;
+      while (sys.keyPressed()) {
+        const k = sys.readKey();
+        if (k >= 0x20 && k <= 0x7f && name.length < 16 && g.textWidth(name + String.fromCharCode(k)) < 0x7e) name += String.fromCharCode(k);
+        if (k === 8 && name.length) name = name.slice(0, -1);
+        if (k === 13) done = true;
+        if (field) field.value = name;
+        changed = true;
+      }
+      if (changed) draw();
+      if (!done) yield sys.clock + 20;
     }
-    if (!name.length) name = 'Anonymous';
+    app.endTextEntry();
+    if (!name.trim().length) name = 'Anonymous';
     app.names[rank] = name.slice(0, 16);
     app.saveSettings();
+    yield* app.wait(app.postScore(app.names[rank], score), 4000);
   }
 
   // ---- 0000:181E setup -------------------------------------------------------
@@ -611,6 +636,9 @@ export class Shell {
   *main() {
     this.init();
     yield* this.intro();
+    // show the (shared) top 10 before the menu
+    this.initBalls();
+    yield* this.top10(false);
     yield* this.menu();
     yield* this.orderInfo();
     this.snd.stopMusic();

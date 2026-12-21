@@ -1,0 +1,76 @@
+// Shared Electranoid top 10, stored in Cloudflare Workers KV.
+//   GET  /scores                      -> { names: [...10], scores: [...10] }
+//   POST /scores  { name, score }     -> the updated table
+// Anyone can post a score: the game runs in the browser, so a determined
+// player can fake one. The checks below only keep out garbage.
+
+const KEY = 'top10';
+const DEFAULT = {
+  names: Array(10).fill('Anonymous'),
+  scores: [1000, 900, 800, 700, 600, 500, 400, 300, 200, 100],
+};
+const MAX_SCORE = 10_000_000;
+
+function cors(origin, allowed) {
+  const ok = allowed === '*' || allowed.split(',').map(s => s.trim()).includes(origin);
+  return {
+    'Access-Control-Allow-Origin': ok ? (allowed === '*' ? '*' : origin) : 'null',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Max-Age': '86400',
+    'Vary': 'Origin',
+  };
+}
+
+function json(body, status, headers) {
+  return new Response(JSON.stringify(body), {
+    status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...headers },
+  });
+}
+
+async function load(env) {
+  const t = await env.SCORES.get(KEY, 'json');
+  return t && Array.isArray(t.names) && Array.isArray(t.scores) ? t : structuredClone(DEFAULT);
+}
+
+export function cleanName(name) {
+  if (typeof name !== 'string') return null;
+  const n = name.replace(/[^\x20-\x7e]/g, '').trim().slice(0, 16);
+  return n.length ? n : 'Anonymous';
+}
+
+export function validScore(score) {
+  // every way to score in the game (blocks 25/50/75, enemies 250/500) is a multiple of 25
+  return Number.isInteger(score) && score > 0 && score <= MAX_SCORE && score % 25 === 0;
+}
+
+export function insert(table, name, score) {
+  const i = table.scores.findIndex(s => score > s);
+  if (i < 0) return { table, rank: -1 };
+  table.names.splice(i, 0, name); table.scores.splice(i, 0, score);
+  table.names.length = 10; table.scores.length = 10;
+  return { table, rank: i };
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const headers = cors(request.headers.get('Origin') || '', env.ALLOWED_ORIGINS || '*');
+    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
+    if (url.pathname !== '/scores') return json({ error: 'not found' }, 404, headers);
+
+    if (request.method === 'GET') return json(await load(env), 200, headers);
+
+    if (request.method === 'POST') {
+      let body;
+      try { body = await request.json(); } catch { return json({ error: 'bad json' }, 400, headers); }
+      const name = cleanName(body && body.name);
+      const score = body && body.score;
+      if (!name || !validScore(score)) return json({ error: 'invalid entry' }, 400, headers);
+      const { table, rank } = insert(await load(env), name, score);
+      if (rank >= 0) await env.SCORES.put(KEY, JSON.stringify(table));
+      return json({ ...table, rank }, 200, headers);
+    }
+    return json({ error: 'method not allowed' }, 405, headers);
+  },
+};
