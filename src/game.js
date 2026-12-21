@@ -1225,11 +1225,10 @@ export class Game {
     g.blit(3, 0, 0x4a, 0xe1, 0x77, 1, x1, y1);
     yield* app.dissolve(1);
     this.snd.stopMusic();
-    if (app.musicOn) {
-      this.snd.playMusic('OVER', false);
-      while (this.snd.musicPlaying() && !this.sys.shift) yield this.sys.clock + 16;
-      this.snd.stopMusic();
-    } else yield* this.sys.delay(0xbb8);
+    // the original held this until the OVER tune ended (3+ s); now the tune
+    // keeps playing while the game moves on
+    if (app.musicOn) this.snd.playMusic('OVER', false);
+    yield* this.sys.delay(0x5dc);
     g.restore(4, 1); g.restore(6, 3);
     yield* app.dissolve(1);
   }
@@ -1420,6 +1419,8 @@ export class Game {
         }
       }
       let launch = this.app.mouseLeft;
+      // on touch screens lasers and missiles fire by themselves
+      if (sys.touchActive && (this.paddleSprite === 0xaf || this.paddleSprite === 0xa0)) launch = true;
       if (this.demo) {
         this.app.mouseX = this.bx[0] + 2 - (this.pw >> 1);
         launch = true;
@@ -1545,11 +1546,11 @@ export class Game {
           this.drawPaddles(false, true);
           g.copyRect(4, 4, 0x3a, 0x77, 1, 3);
         }
-        if (this.lives === 0 && !this.quit) { sys.timeScale = 1; yield* this.gameOver(); over = true; }
+        if (this.lives === 0 && !this.quit) { sys.timeScale = 2; yield* this.gameOver(); over = true; }
         if (this.quit || over || this.level === 10) break;
       }
       sys.timeScale = 1;
-      this.snd.stopMusic();
+      if (!over) this.snd.stopMusic();
       g.shadowMin = 0x70;
       if (demo && !this.quit) { yield* app.fadeOut(); continue; }
       return;

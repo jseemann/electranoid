@@ -33,7 +33,7 @@ ES modules and the AudioWorklet need a real HTTP origin; opening the file direct
 | Speed up animations | Hold Shift |
 | Menu hotkeys | The red letter on each button |
 
-On a phone or tablet: in menus, tap a button. During play, drag anywhere to move the paddle (it moves by however far you drag) and tap quickly to launch or fire, so a finger resting on the screen won't let go of a caught ball. Tap with two fingers to pause. On the name entry screen, tap to bring up the keyboard.
+On a phone or tablet: in menus, tap a button. During play, drag on the game or in the strip below it to move the paddle (it moves by however far you drag) and tap quickly to launch, so a finger resting on the screen won't let go of a caught ball. Lasers and missiles fire by themselves on touch screens; with a mouse they fire on click. Tap with two fingers to pause. On the name entry screen, tap to bring up the keyboard.
 
 ## Shared top 10
 
@@ -68,6 +68,7 @@ Screens were compared against the original running in DOSBox; menus and instruct
 - The browser mouse is absolute: the paddle follows the pointer's position. The original read relative mouse movement through the DOS mouse driver, so the Mouse Sens setting is kept and saved but doesn't change paddle speed.
 - The top 10 also appears right after the intro, which the original didn't do.
 - Between lives and levels (explosion, paddle drop, READY and LEVEL windows) the game runs 4 times faster than the original so you get back to playing sooner. Play itself is at the original speed. Change `betweenLivesSpeed` in `src/app.js` to adjust, or set it to 1 for the original pacing.
+- The GAME OVER window shows for 1.5 seconds while its tune keeps playing; the original held it until the tune ended.
 - When you lose a paddle, the game moves on as soon as the explosion has played. The original waited until every enemy and missile had left the screen.
 - The first click or key press is needed before audio can start (browser autoplay rules), so the DOS start-up text doubles as a "press any key" screen.
 

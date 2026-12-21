@@ -82,6 +82,7 @@ export class Sys {
       return [Math.floor((e.clientX - r.left) * 320 / r.width), Math.floor((e.clientY - r.top) * 200 / r.height)];
     };
     c.addEventListener('mousemove', e => {
+      if (e.movementX || e.movementY) this.touchActive = false;
       if (this.locked) {
         const k = this.sensitivity / 50;
         this.mx = clamp(this.mx + e.movementX * k * 0.5, 0, 319);
@@ -109,17 +110,23 @@ export class Sys {
     // original's relative mouse, and only a quick tap counts as a click, so a
     // finger resting on the screen doesn't keep launching the ball.
     const tap = { x: 0, y: 0, t: 0, lx: 0, moved: false, fingers: 0 };
+    // the canvas and the finger area below it (#pad) take touches; buttons
+    // and other page elements keep their normal taps
+    const ours = e => e.target === c || (e.target.closest && e.target.closest('#pad'));
     const pulse = which => {
       if (which === 'right') { this.btnRight = true; setTimeout(() => { this.btnRight = false; }, 120); }
       else { this.btnLeft = true; setTimeout(() => { this.btnLeft = false; }, 120); }
     };
-    c.addEventListener('touchstart', e => {
+    document.addEventListener('touchstart', e => {
+      if (!ours(e)) return;
       e.preventDefault();
       const t = e.touches[0], r = c.getBoundingClientRect();
       tap.fingers = Math.max(tap.fingers, e.touches.length);
+      this.touchActive = true;
+      tap.onCanvas = e.target === c;
       if (e.touches.length === 1) {
         tap.x = t.clientX; tap.y = t.clientY; tap.lx = t.clientX; tap.t = performance.now(); tap.moved = false;
-        if (!this.touchRelative) {
+        if (!this.touchRelative && tap.onCanvas) {
           const [x, y] = toScreen(t);
           this.mx = clamp(x, 0, 319); this.my = clamp(y, 0, 199);
         }
@@ -127,24 +134,26 @@ export class Sys {
       tap.scale = 320 / r.width;
       if (this.onUserGesture) this.onUserGesture();
     }, { passive: false });
-    c.addEventListener('touchmove', e => {
+    document.addEventListener('touchmove', e => {
+      if (!ours(e)) return;
       e.preventDefault();
       const t = e.touches[0];
       if (Math.hypot(t.clientX - tap.x, t.clientY - tap.y) > 12) tap.moved = true;
       if (this.touchRelative) {
         this.mx = clamp(this.mx + (t.clientX - tap.lx) * tap.scale, 0, 319);
         tap.lx = t.clientX;
-      } else {
+      } else if (tap.onCanvas) {
         const [x, y] = toScreen(t);
         this.mx = clamp(x, 0, 319); this.my = clamp(y, 0, 199);
       }
     }, { passive: false });
-    c.addEventListener('touchend', e => {
+    document.addEventListener('touchend', e => {
+      if (!ours(e)) return;
       e.preventDefault();
       if (e.touches.length) return;
       const quick = performance.now() - tap.t < 350 && !tap.moved;
       if (tap.fingers >= 2) pulse('right');
-      else if (quick) pulse('left');
+      else if (quick && (tap.onCanvas || this.touchRelative)) pulse('left');
       tap.fingers = 0;
       if (this.onTap) this.onTap();
       if (this.onUserGesture) this.onUserGesture();
