@@ -5,7 +5,7 @@ compatibility_date = "2024-11-01"
 # Run `npx wrangler kv namespace create SCORES` and paste the id it prints here.
 [[kv_namespaces]]
 binding = "SCORES"
-id = "PASTE_KV_NAMESPACE_ID_HERE"
+id = "3f68bb9923a642b78daed2660babee87"
 
 [vars]
 # Comma-separated list of sites allowed to read and post scores, or "*".

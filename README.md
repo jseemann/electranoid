@@ -37,7 +37,7 @@ On a phone or tablet: in menus, tap a button. During play, drag anywhere to move
 
 ## Shared top 10
 
-By default each browser keeps its own top 10. To share one table between everyone who plays, deploy the small Cloudflare Worker in `worker/` (free plan is enough):
+The shared table is served by the Cloudflare Worker in `worker/`, deployed at `https://electranoid-scores.jseemann.workers.dev` and set in `src/config.js`. If `SCORE_SERVER` is empty or the Worker can't be reached, each browser keeps its own top 10. To deploy it again or to another account (free plan is enough):
 
 ```
 cd worker
