@@ -10,7 +10,10 @@ The original release only shipped compiled code (`ENOID.EXE`) and a resource arc
 
 ## Play
 
-Serve the folder with any static web server and open `index.html`:
+Online: https://jseemann.github.io/electranoid/ (GitHub Pages, served from the `main` branch).
+
+
+To run a copy locally instead, serve the folder with any static web server and open `index.html`:
 
 ```
 python3 -m http.server 8000
