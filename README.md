@@ -1,0 +1,71 @@
+# Electranoid
+
+A browser port of **Electranoid v1.11s** (Pixel Painters Corporation, 1994-95), the DOS brick-breaker with enemies, lasers and missiles.
+
+The original release only shipped compiled code (`ENOID.EXE`) and a resource archive (`ENOID.RES`), so this port was rebuilt from them:
+
+- Graphics, levels, music and text are read straight from the original `ENOID.RES` at runtime. Nothing was redrawn.
+- Game logic was disassembled from `ENOID.EXE` and translated routine by routine. Comments in the source give the original segment:offset of each routine (for example `0451:2D8E` is the per-frame game tick).
+- Fonts, FM instrument data and lookup tables were extracted from the EXE into `data/exe.json` by `tools/extract_exe.py`.
+
+## Play
+
+Serve the folder with any static web server and open `index.html`:
+
+```
+python3 -m http.server 8000
+# then open http://localhost:8000
+```
+
+ES modules and the AudioWorklet need a real HTTP origin; opening the file directly from disk won't work.
+
+### Controls
+
+| Action | Input |
+| --- | --- |
+| Move the paddle | Mouse |
+| Launch the ball, fire laser or missile | Left button |
+| Pause menu (Play / Quit) | Right button or Esc |
+| Help on a menu button | Hold the right button over it |
+| Speed up animations | Hold Shift |
+| Menu hotkeys | The red letter on each button |
+
+Touch works too: drag to move, tap to click, two-finger tap to pause.
+
+## What matches the original
+
+- 320x200 indexed-color rendering with the original page system, palette shadows (indices 128-255 are half-bright copies), fades, dissolves and wipes.
+- Ball physics: per-axis step timers, the 10 angle table, paddle edge slicing, speed levels, metal and gold blocks, and pixel-based collision against a block-ID page.
+- All 11 pellets with the original drop odds, both menacer and destroyer enemies, enemy balls that recolor blocks, lasers, missiles, power ball, catch paddle, ball splitting, and the exit door.
+- 70 Hz frame timing tied to the VGA retrace, as in the original.
+- Menus, instructions (18 pages), top 10 with name entry, setup, help popups, the demo mode, and the ordering-information screens shown on quit.
+- Music and effects through a small YM3812 (OPL2) synthesizer that replays the original `.FMF` tunes and the FM instrument data. The PC speaker option is also emulated.
+- Settings and high scores are saved in `localStorage` in place of `ENOID.DAT`.
+
+Screens were compared against the original running in DOSBox; menus and instruction pages are pixel-identical apart from the randomly bouncing menu balls.
+
+## Known differences
+
+- The OPL2 synthesizer is an approximation of the Yamaha chip, so instrument timbres are close to the original rather than bit-exact. Note pitches and timing follow the original driver.
+- The browser mouse is absolute: the paddle follows the pointer's position. The original read relative mouse movement through the DOS mouse driver, so the Mouse Sens setting is kept and saved but doesn't change paddle speed.
+- The first click or key press is needed before audio can start (browser autoplay rules), so the DOS start-up text doubles as a "press any key" screen.
+
+## Layout
+
+```
+index.html          page and start screen
+src/gfx.js          VGA page graphics, sprite modes, fonts      (EXE segment 0C52)
+src/res.js          ENOID.RES reader and image decompressor
+src/sys.js          clock, timers, input, display               (segments 1045, 0C3A, 0C4B)
+src/ui.js           buttons, dialogs, help popups, cursor        (segment 0973)
+src/game.js         gameplay                                     (segment 0451)
+src/shell.js        intro, menus, top 10, setup, order screens   (segment 0000)
+src/sound.js        sound front end                              (segments 0928, 0E89)
+src/opl-worklet.js  OPL2 synth, FM driver, music sequencer       (segments 0F08, 0E89)
+data/ENOID.RES      original resources (unchanged)
+data/exe.json       fonts, instruments and tables from ENOID.EXE
+data/sprites.json   sprite rectangles cut by the game's setup routine
+data/order.json     text of the ordering-information pages
+original/           the original release files
+tools/              extraction script
+```

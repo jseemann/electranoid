@@ -141,7 +141,9 @@ export class Sys {
       let guard = 0;
       while (this.main && this.waitUntil <= real && guard++ < 100000) {
         if (this.waitUntil > this.clock) this.clock = this.waitUntil;
-        const r = this.main.next();
+        let r;
+        try { r = this.main.next(); }
+        catch (e) { console.error('Electranoid stopped:', e); this.main = null; break; }
         if (r.done) { this.main = null; break; }
         const t = typeof r.value === 'number' ? r.value : this.clock + 1;
         this.waitUntil = t;

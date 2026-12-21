@@ -13,15 +13,26 @@
     cursor: none; touch-action: none; display: block;
   }
   #start {
-    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-    color: #aaa; font: 16px/1.4 monospace; text-align: center; background: #000; cursor: pointer;
+    position: absolute; inset: 0; background: #000; cursor: pointer; display: flex; justify-content: center;
+    color: #aaa; font: 16px/1.25 "Courier New", monospace; white-space: pre; padding-top: 8vh;
   }
-  #start b { color: #fff; }
+  #start .bar { background: #0000aa; color: #fff; display: inline-block; width: 100%; }
+  #start .w { color: #fff; }
+  #start .blink { animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
 </style>
 </head>
 <body>
 <canvas id="screen" width="320" height="200"></canvas>
-<div id="start"><div><b>ELECTRANOID</b> v1.11s<br>Pixel Painters Corporation, 1994-95<br><br>Click to start</div></div>
+<div id="start"><div>C:\&gt;ENOID.EXE
+<span class="bar">Electranoid Version 1.11s - Shareware Release      </span>
+Copyright (c) 1994,95 Pixel Painters Corporation
+
+Using XMS memory...
+Sound Blaster compatible card detected...
+Initializing mouse driver...
+
+<span class="w">Press any key to begin...</span><span class="blink">_</span></div></div>
 <script type="module" src="src/main.js"></script>
 </body>
 </html>

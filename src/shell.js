@@ -264,8 +264,8 @@ export class Shell {
     const app = this.app, g = this.g, ui = this.ui;
     let first = true, page = 0;
     app.loadSPF('INSTRUCT.SPF', 5);
-    const ipal = app.lastPalette;
-    g.palette[0x2fd] = ipal[0x2fd]; g.palette[0x2fe] = ipal[0x2fe]; g.palette[0x2ff] = ipal[0x2ff];
+    // Move(palette[255] -> instruct palette[255]); the screen palette is unchanged
+    app.lastPalette.set(g.palette.subarray(0x2fd, 0x300), 0x2fd);
     app.clearSprites();
     for (let i = 0; i <= 9; i++) app.grab(i, 5, i * 0x14 + 0x12, 0x18, i * 0x14 + 0x24, 0x1f);
     for (let i = 0; i <= 3; i++) app.grab(i + 0xa, 5, i * 0x14 + 0x12, 0x22, i * 0x14 + 0x24, 0x29);
@@ -284,7 +284,7 @@ export class Shell {
       g.copyPage(1, 2);
       this.drawBalls();
       yield* app.wipe(1);
-      if (first) { first = false; }
+      if (first) { app.setPalette(app.lastPalette); first = false; }
       ui.idle = () => this.moveBalls();
       const r = yield* ui.dialog();
       if (r === 0) page--;
@@ -337,19 +337,15 @@ export class Shell {
   measure(s, font) { this.app.setFont(font); return this.g.textWidth(s); }
   // 0000:0816 width of a line that may contain [n] pictures
   lineWidth(s) {
-    const app = this.app;
-    app.setFont('default');
+    const app = this.app, f = app.fonts.default;
     s = s.replace(/\^/g, '');
     let w = 0;
-    const re = /\[(\d+)\]/g; let last = 0, m;
+    const re = /\[(\d+)\]|[^\[]/g; let m;
     while ((m = re.exec(s))) {
-      w += this.g.textWidth(s.slice(last, m.index)) + (m.index > last ? 1 : 0);
-      const sp = app.spr[+m[1]];
-      w += (sp ? sp.w : 0) + 3;
-      last = re.lastIndex;
+      if (m[1] !== undefined) { const sp = app.spr[+m[1]]; w += (sp ? sp.w : 0) + 3; }
+      else w += f.widths[m[0].charCodeAt(0) & 0x7f] + 1;
     }
-    w += this.g.textWidth(s.slice(last));
-    return w;
+    return w - 1;
   }
   // 0000:09C8 draw a line with pictures and '_' tab stops
   picLine(x, y, s) {
@@ -357,12 +353,15 @@ export class Shell {
     s = s.replace(/\^/g, '');
     app.setFont('default');
     g.bg = 0xff;
-    const re = /\[(\d+)\]|_|[^\[_]/g; let m;
+    const re = /\[(\d+)\]|_|[^\[_]/g; let m, pos = 0;
     while ((m = re.exec(s))) {
+      pos++;
       if (m[1] !== undefined) {
         const sp = app.spr[+m[1]];
         if (!sp) continue;
-        const yy = y + 4 - (sp.h >> 1);
+        // 0000:0AE0 takes the height from sprite #position, not the picture
+        const hs = app.spr[pos];
+        const yy = y + 4 - ((hs ? hs.h : 0) >> 1);
         g.draw(x + 3, yy + 3, sp, 4);
         g.draw(x, yy, sp, 1);
         x += sp.w + 3;
@@ -540,6 +539,9 @@ export class Shell {
         case 'center': g.textShadow = true; g.textCentered(op[1], op[2], op[3]); g.textShadow = false; break;
         case 'left': g.textShadow = true; g.text(op[1], op[2], op[3]); g.textShadow = false; break;
         case 'blurb': this.orderPage(this.order['2617']); break;
+        case 'pleft': g.text(op[1], op[2], op[3]); break;
+        case 'pcenter': g.textCentered(op[1], op[2], op[3]); break;
+        case 'pright': g.textRight(op[1], op[2], op[3]); break;
         case 'tblit': g.blit(op[1], op[2], op[3], op[4], op[5], op[6], op[7], op[8], true); break;
         case 'blit': g.blit(op[1], op[2], op[3], op[4], op[5], op[6], op[7], op[8], false); break;
       }

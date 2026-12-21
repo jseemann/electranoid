@@ -14,7 +14,9 @@ async function boot() {
     app.snd.unlock();
     app.sys.run(() => shell.main());
   };
-  if (new URLSearchParams(location.search).has('autostart')) go();
-  else start.addEventListener('click', go, { once: true });
+  let started = false;
+  const once = () => { if (started) return; started = true; window.removeEventListener('keydown', once); go(); };
+  if (new URLSearchParams(location.search).has('autostart')) once();
+  else { start.addEventListener('click', once); window.addEventListener('keydown', once); }
 }
 boot();
