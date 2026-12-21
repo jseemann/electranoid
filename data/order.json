@@ -1,0 +1,1134 @@
+{
+"2427": [
+[
+"bg",
+0
+],
+[
+"fg",
+112
+],
+[
+"fg",
+254
+],
+[
+"center",
+160,
+180,
+"Press ESC to quit."
+],
+[
+"fg",
+112
+],
+[
+"center",
+160,
+10,
+"Software Creations BBS! \"Home of the Authors\""
+],
+[
+"fg",
+32
+],
+[
+"center",
+160,
+25,
+"Get the latest releases from Software Creations BBS"
+],
+[
+"fg",
+96
+],
+[
+"center",
+160,
+40,
+"1200-2400 bps USR Courier v.32/v.42bis"
+],
+[
+"fg",
+112
+],
+[
+"center",
+160,
+50,
+"Public Lines: (508) 365-2359"
+],
+[
+"fg",
+96
+],
+[
+"center",
+160,
+65,
+"14.4-16.8kbps USR HST/Dual Standard"
+],
+[
+"fg",
+112
+],
+[
+"center",
+160,
+75,
+"Public Lines: (508) 368-7036"
+],
+[
+"fg",
+96
+],
+[
+"center",
+160,
+90,
+"14.4-28.8k USR v.everything"
+],
+[
+"fg",
+112
+],
+[
+"center",
+160,
+100,
+"Member Lines: (508) 368-7139"
+],
+[
+"fg",
+32
+],
+[
+"center",
+160,
+115,
+"Voted #1 BBS for 1993 and 1994"
+],
+[
+"center",
+160,
+125,
+"Boardwatch 100 Reader's Choice Contest"
+],
+[
+"fg",
+254
+],
+[
+"center",
+160,
+140,
+"Software Creations is a division of"
+],
+[
+"center",
+160,
+150,
+"Linton Enterprises, Inc."
+],
+[
+"fg",
+96
+],
+[
+"center",
+160,
+165,
+"Look for Pixel Painters on Software Creations BBS!"
+],
+[
+"bg",
+0
+]
+],
+"2617": [
+[
+"fg",
+254
+],
+[
+"bg",
+0
+],
+[
+"left",
+16,
+10,
+"Don't miss out on the full version of this arcade"
+],
+[
+"left",
+16,
+20,
+"classic! A hundred levels of excitement with more"
+],
+[
+"left",
+16,
+30,
+"enemies await in the full version!"
+],
+[
+"fg",
+96
+]
+],
+"27a2": [
+[
+"blurb"
+],
+[
+"center",
+160,
+45,
+"United States"
+],
+[
+"fg",
+112
+],
+[
+"left",
+16,
+60,
+"The full version of this program only costs $10.00"
+],
+[
+"left",
+16,
+70,
+"and just $3.00 for shipping and handling!"
+],
+[
+"fg",
+32
+],
+[
+"center",
+160,
+85,
+"To order call (800) 930-7070 or fax (703) 222-2657"
+],
+[
+"fg",
+112
+],
+[
+"left",
+16,
+100,
+"Or, you can send your check or money order to:"
+],
+[
+"fg",
+32
+],
+[
+"center",
+160,
+115,
+"Pixel Painters Corporation"
+],
+[
+"center",
+160,
+125,
+"PO Box 2847 - Merrifield - Virgina - 22116"
+],
+[
+"fg",
+112
+],
+[
+"center",
+240,
+145,
+"For all other inquiries:"
+],
+[
+"fg",
+32
+],
+[
+"center",
+240,
+155,
+"(703) 222-0568"
+],
+[
+"center",
+240,
+165,
+"10am-7pm EST, Mon-Fri"
+],
+[
+"bg",
+9
+],
+[
+"tblit",
+3,
+0,
+0,
+149,
+28,
+1,
+16,
+144
+],
+[
+"bg",
+0
+]
+],
+"298d": [
+[
+"blurb"
+],
+[
+"center",
+160,
+45,
+"Australia & New Zealand"
+],
+[
+"fg",
+112
+],
+[
+"left",
+16,
+60,
+"Manaccom Pty Ltd"
+],
+[
+"left",
+16,
+70,
+"9 Camford St"
+],
+[
+"left",
+16,
+80,
+"MILTON, QLD 4064"
+],
+[
+"fg",
+32
+],
+[
+"fg",
+254
+],
+[
+"center",
+160,
+95,
+"(Disregard leading '3' prior to July 1995)"
+],
+[
+"center",
+160,
+110,
+"Please call for prices, or call 0055 12685 for the"
+],
+[
+"center",
+160,
+120,
+"location of the dealer nearest you. "
+],
+[
+"fg",
+112
+],
+[
+"left",
+16,
+145,
+"Manaccom (NZ)"
+],
+[
+"fg",
+32
+]
+],
+"2aff": [
+[
+"blurb"
+],
+[
+"center",
+160,
+45,
+"Austria"
+],
+[
+"fg",
+32
+],
+[
+"center",
+160,
+60,
+"Pearl Agency Austria"
+],
+[
+"fg",
+112
+],
+[
+"center",
+160,
+75,
+"Bestellannahme: (07258) 5333"
+],
+[
+"center",
+160,
+85,
+"Telefax: (07258) 5315"
+],
+[
+"fg",
+96
+],
+[
+"center",
+160,
+100,
+"Vollversion nur \u007fS 319,80"
+]
+],
+"2c8a": [
+[
+"blurb"
+],
+[
+"center",
+160,
+45,
+"Canada"
+],
+[
+"fg",
+112
+],
+[
+"center",
+160,
+60,
+"Distant Markets"
+],
+[
+"center",
+160,
+70,
+"Box 1149, 194 - 3803 Calgary Trail South"
+],
+[
+"center",
+160,
+80,
+"Edmonton, Alberta CANADA T6J 5M8"
+],
+[
+"fg",
+254
+],
+[
+"center",
+160,
+95,
+"To place your order call:"
+],
+[
+"fg",
+32
+],
+[
+"center",
+160,
+105,
+"Tel: (800) 661-7383 or Fax: (800) 661-9756"
+],
+[
+"fg",
+254
+],
+[
+"center",
+160,
+120,
+"For information call:"
+],
+[
+"fg",
+32
+],
+[
+"center",
+160,
+130,
+"Tel: (403) 436-3009 or Fax: (403) 435-0928"
+],
+[
+"fg",
+254
+],
+[
+"center",
+160,
+145,
+"Call for pricing."
+],
+[
+"center",
+160,
+160,
+"We accept VISA, Mastercard, Cheques & Money Orders."
+]
+],
+"2e16": [
+[
+"blurb"
+],
+[
+"center",
+160,
+45,
+"Denmark, Norway, Sweden and Finland"
+],
+[
+"fg",
+112
+],
+[
+"center",
+160,
+60,
+"PRO SOFT"
+],
+[
+"center",
+160,
+70,
+"Benloese Skel 4 G"
+],
+[
+"center",
+160,
+80,
+"DK-4100 Ringsted"
+],
+[
+"fg",
+32
+],
+[
+"left",
+24,
+105,
+"Tel:"
+],
+[
+"left",
+56,
+105,
+"(+45) 5361 9042"
+],
+[
+"left",
+24,
+115,
+"Fax:"
+],
+[
+"left",
+56,
+115,
+"(+45) 5361 9391"
+],
+[
+"left",
+180,
+105,
+"BBS:"
+],
+[
+"left",
+212,
+105,
+"(+45) 5767 1747"
+],
+[
+"left",
+180,
+115,
+"CIS:"
+],
+[
+"left",
+212,
+115,
+"100065,1744"
+],
+[
+"fg",
+254
+],
+[
+"center",
+160,
+140,
+"Call for prices."
+],
+[
+"center",
+160,
+155,
+"NOTE: BBS is free access, 14.400, 8, N, 1"
+]
+],
+"2f11": [
+[
+"blurb"
+],
+[
+"center",
+160,
+45,
+"France"
+],
+[
+"fg",
+112
+],
+[
+"center",
+160,
+60,
+"Pearl Diffusion"
+],
+[
+"fg",
+32
+],
+[
+"center",
+160,
+75,
+"Tel:   89 23 58 81"
+]
+],
+"2fda": [
+[
+"blurb"
+],
+[
+"center",
+160,
+45,
+"Germany"
+],
+[
+"fg",
+112
+],
+[
+"center",
+160,
+60,
+"Pearl Agency Germany"
+],
+[
+"fg",
+32
+],
+[
+"center",
+160,
+80,
+"Bestellannahme: (07631) 360-200"
+],
+[
+"center",
+160,
+90,
+"Telefax: (07631) 360-444"
+],
+[
+"center",
+160,
+100,
+"CIS: GO PEARL"
+],
+[
+"center",
+160,
+110,
+"BTX: *PEARL#"
+],
+[
+"fg",
+96
+],
+[
+"center",
+160,
+130,
+"Vollversion nur DM 39,80"
+]
+],
+"3182": [
+[
+"blurb"
+],
+[
+"center",
+160,
+45,
+"Japan"
+],
+[
+"fg",
+112
+],
+[
+"center",
+160,
+60,
+"P&A Shareware"
+],
+[
+"center",
+160,
+70,
+"302 Bellwins, 1367-23"
+],
+[
+"center",
+160,
+80,
+"Nakagami, Akishima"
+],
+[
+"center",
+160,
+90,
+"Tokyo, 196"
+],
+[
+"fg",
+32
+],
+[
+"left",
+102,
+105,
+"Tel:"
+],
+[
+"left",
+150,
+105,
+"0425 4691 41"
+],
+[
+"left",
+102,
+115,
+"Fax:"
+],
+[
+"left",
+150,
+115,
+"0425 4691 42"
+],
+[
+"left",
+102,
+125,
+"Nifty:"
+],
+[
+"left",
+150,
+125,
+"PAF02461"
+],
+[
+"fg",
+254
+],
+[
+"center",
+160,
+140,
+"Payment can be made credit card, bank transfer (Ginko"
+],
+[
+"center",
+160,
+150,
+"Furikomi), postal transfer (Yuubin Furikae or Genkin"
+],
+[
+"center",
+160,
+160,
+"Kakitome), COD (Daibiki), NiftyServe (GO SWREG), etc."
+],
+[
+"center",
+160,
+170,
+"Call for details."
+]
+],
+"33db": [
+[
+"blurb"
+],
+[
+"center",
+160,
+45,
+"The Netherlands, Belgium and Luxembourg"
+],
+[
+"fg",
+112
+],
+[
+"center",
+160,
+60,
+"HaSa Software Applications"
+],
+[
+"center",
+160,
+70,
+"P.O. Box 414"
+],
+[
+"center",
+160,
+80,
+"NL-9500 AK Stadskanaal"
+],
+[
+"center",
+160,
+90,
+"The Netherlands"
+],
+[
+"fg",
+254
+],
+[
+"left",
+196,
+105,
+"From 10 Oct 1995:"
+],
+[
+"fg",
+32
+],
+[
+"left",
+16,
+105,
+"CIS:"
+],
+[
+"left",
+72,
+105,
+"100115,542"
+],
+[
+"left",
+16,
+115,
+"Phone:"
+],
+[
+"left",
+72,
+115,
+"+31 (0)5990 50161"
+],
+[
+"left",
+196,
+115,
+"+31 (0)599 650161"
+],
+[
+"left",
+16,
+125,
+"Fax:"
+],
+[
+"left",
+72,
+125,
+"+31 (0)5990 50124"
+],
+[
+"left",
+196,
+125,
+"+31 (0)599 650124"
+],
+[
+"fg",
+254
+],
+[
+"center",
+160,
+140,
+"Call for price. We accept Mastercard/Eurocard, VISA,"
+],
+[
+"center",
+160,
+150,
+"AmEx, Diners Club, COD, Bank, Giro, Cheque."
+],
+[
+"fg",
+32
+],
+[
+"center",
+160,
+165,
+"See ORDER.EXE for info on our 8 line BBS!"
+]
+],
+"35a4": [
+[
+"blurb"
+],
+[
+"center",
+160,
+45,
+"United Kingdom"
+],
+[
+"fg",
+112
+],
+[
+"center",
+160,
+60,
+"PD Selections Ltd"
+],
+[
+"center",
+160,
+70,
+"The White House"
+],
+[
+"center",
+160,
+80,
+"Clifton Marine Parade"
+],
+[
+"center",
+160,
+90,
+"Gravesend"
+],
+[
+"center",
+160,
+100,
+"Kent  DA11 0DY"
+],
+[
+"fg",
+32
+],
+[
+"left",
+24,
+115,
+"Tel:"
+],
+[
+"left",
+56,
+115,
+"01474 325802"
+],
+[
+"left",
+24,
+125,
+"Tel:"
+],
+[
+"left",
+56,
+125,
+"01474 331191"
+],
+[
+"left",
+180,
+115,
+"Fax:"
+],
+[
+"left",
+212,
+115,
+"01474 320442"
+],
+[
+"fg",
+254
+],
+[
+"center",
+160,
+140,
+"We accept VISA and Mastercard."
+],
+[
+"center",
+160,
+155,
+"Call for price details."
+]
+],
+"37c2": [
+[
+"blurb"
+],
+[
+"center",
+160,
+45,
+"All Other Countries"
+],
+[
+"fg",
+112
+],
+[
+"center",
+160,
+60,
+"Pixel Painters Corporation"
+],
+[
+"center",
+160,
+70,
+"PO Box 2847"
+],
+[
+"center",
+160,
+80,
+"Merrifield, Virginia 22116"
+],
+[
+"center",
+160,
+90,
+"UNITED STATES"
+],
+[
+"fg",
+32
+],
+[
+"left",
+32,
+105,
+"Tel:"
+],
+[
+"left",
+64,
+105,
+"001 703 222 0568"
+],
+[
+"left",
+32,
+115,
+"Fax:"
+],
+[
+"left",
+64,
+115,
+"001 703 222 2657"
+],
+[
+"left",
+188,
+105,
+"CIS:"
+],
+[
+"left",
+220,
+105,
+"73733,262"
+],
+[
+"fg",
+112
+],
+[
+"center",
+160,
+130,
+"Price: US$14 (price includes postage)"
+],
+[
+"fg",
+254
+],
+[
+"center",
+160,
+145,
+"We accept VISA, Mastercard, American Express,"
+],
+[
+"center",
+160,
+155,
+"international money orders, travellers checks,"
+],
+[
+"center",
+160,
+165,
+"and checks drawn from United States banks."
+]
+]
+}

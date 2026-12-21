@@ -1,0 +1,166 @@
+// Ties the pieces together: resources, screen pages, sprites, settings,
+// screen transitions and input, as used by the menu shell and the game.
+
+import { Gfx } from './gfx.js';
+import { Resources, Picture } from './res.js';
+import { Sys } from './sys.js';
+import { UI } from './ui.js';
+import { Sound } from './sound.js';
+
+class DataSegment {
+  constructor(bytes) { this.b = bytes; }
+  word(o) { const v = this.b[o] | (this.b[o + 1] << 8); return v & 0x8000 ? v - 0x10000 : v; }
+  words(o, n) { const a = []; for (let i = 0; i < n; i++) a.push(this.word(o + i * 2)); return a; }
+}
+
+function b64(s) { const bin = atob(s); const a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a; }
+
+const SAVE_KEY = 'electranoid.dat';
+
+export class App {
+  static async create(canvas, base = './') {
+    const [resBuf, exe, grabs] = await Promise.all([
+      fetch(base + 'data/ENOID.RES').then(r => r.arrayBuffer()),
+      fetch(base + 'data/exe.json').then(r => r.json()),
+      fetch(base + 'data/sprites.json').then(r => r.json()),
+    ]);
+    return new App(canvas, resBuf, exe, grabs);
+  }
+
+  constructor(canvas, resBuf, exe, grabs) {
+    this.gfx = new Gfx();
+    this.sys = new Sys(canvas, this.gfx);
+    this.res = new Resources(resBuf);
+    this.ds = new DataSegment(b64(exe.dataSegment));
+    this.fonts = {};
+    for (const [k, f] of Object.entries(exe.fonts)) this.fonts[k] = { ...f, glyphs: b64(f.glyphs) };
+    this.playGrabs = Object.entries(grabs).map(([id, s]) => ({ id: +id, ...s }));
+    this.spr = [];
+    this.ballSpr = [];
+    this.snd = new Sound(this, exe.sfxInstruments);
+    this.ui = new UI(this);
+    this.lastPalette = new Uint8Array(768);
+    this.mouseX = 160;
+    this.vsync = true;
+    this.enemies = true;
+    this.helpLines = this.res.lines('HELP.TXT');
+    this.loadSettings();
+  }
+
+  // ---- settings and high scores (ENOID.DAT) ------------------------------
+  loadSettings() {
+    // 0000:000A defaults
+    this.soundSource = 1; this.sfxOn = true; this.musicOn = true; this.mouseSens = 1;
+    this.names = []; this.scores = [];
+    for (let i = 0; i < 10; i++) { this.names.push('Anonymous'); this.scores.push((10 - i) * 100); }
+    try {
+      const s = JSON.parse(localStorage.getItem(SAVE_KEY));
+      if (s) Object.assign(this, s);
+    } catch (e) { /* first run */ }
+    this.applySettings();
+  }
+  saveSettings() {
+    const { soundSource, sfxOn, musicOn, mouseSens, names, scores } = this;
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify({ soundSource, sfxOn, musicOn, mouseSens, names, scores })); } catch (e) { }
+  }
+  // 0000:0145
+  applySettings() {
+    this.sys.setSensitivity([0x1e, 0x32, 0x46][this.mouseSens]);
+    this.sbSound = this.soundSource === 1;
+    if (!this.musicOn && this.snd.musicPlaying()) this.snd.stopMusic();
+  }
+
+  // ---- resources --------------------------------------------------------
+  openPicture(name) { return new Picture(this.res.file(name)); }
+  // 0FDF:0000 decode a picture into a page; its palette goes to [9a32]
+  loadSPF(name, page) {
+    const p = this.openPicture(name);
+    p.decodeInto(this.gfx.pages[page]);
+    if (p.palette) this.lastPalette = p.palette.slice();
+    if (page === 0) this.gfx.dirty = true;
+    return p;
+  }
+  // 0973:03D9 entries 128-255 become half-bright copies of 0-127 (shadows)
+  shadowPalette(pal = this.gfx.palette) {
+    for (let i = 0; i < 0x180; i++) pal[0x180 + i] = pal[i] >> 1;
+    this.gfx.dirty = true;
+  }
+  clearSprites() { this.spr.length = 0; }
+  grab(id, page, x1, y1, x2, y2) {
+    const g = this.gfx, save = g.active;
+    g.setPage(page);
+    this.spr[id] = g.getImage(x1, y1, x2, y2);
+    g.setPage(save);
+  }
+  loadLevel() { }
+  setFont(name) {
+    this.gfx.font = this.fonts[name === 'small' ? 'small' : name === 'default' ? 'default' : name === 'wrapper' ? 'wrapper' : 'stop'];
+  }
+  // help text for button help ids (HELP.TXT, "*n" sections)
+  helpText(id) {
+    const L = this.helpLines;
+    let i = L.indexOf('*' + id);
+    if (i < 0) i = L.indexOf('*0');
+    const out = [];
+    for (i++; i < L.length && !L[i].startsWith('*'); i++) out.push(L[i]);
+    return out.join(' ').trim();
+  }
+
+  // ---- screen transitions -------------------------------------------------
+  // 0C52:1431 dissolve a page onto the screen in 7 interleaved passes
+  *dissolve(page) {
+    const g = this.gfx, sys = this.sys;
+    const order = this.ds.words(0x10e, 7);
+    for (let k = 0; k < 7; k++) {
+      while (sys.timer(3) <= 0x32) yield sys.timers[3] + 0x33;
+      sys.resetTimer(3);
+      const s = g.pages[page], d = g.pages[0];
+      for (let i = order[k]; i < 64000; i += 7) d[i] = s[i];
+      g.dirty = true;
+    }
+  }
+  // 0C52:135A / 1377 palette fades (one step per retrace)
+  *fadeIn() { for (let i = 0; i <= 64; i++) { this.gfx.fade(i); yield* this.sys.retrace(); } }
+  *fadeOut() {
+    for (let i = 64; i >= 0; i--) { this.gfx.fade(i); yield* this.sys.retrace(); }
+    const g = this.gfx; g.setPage(0); g.bg = 0; g.clearPage();
+  }
+  black() { this.gfx.fade(0); }   // 0C52:13F4
+  // 0C52:0C02 set palette (from a 768 byte buffer)
+  setPalette(p) { this.gfx.setPalette(p); }
+
+  // 0451:005C diamond wipe of a page onto the screen
+  *wipe(page) {
+    const g = this.gfx, sys = this.sys;
+    const off = new Int32Array(100);
+    for (let r = 0; r < 100; r++) off[r] = (Math.abs(0x32 - r) - 0x32) * 2;
+    const s = g.pages[page], d = g.pages[0];
+    for (let step = 0; step < 0x17b; step++) {
+      sys.resetTimer(0);
+      let bx = 0;
+      for (let r = 0; r < 100; r++) {
+        const cx = off[r];
+        if (cx >= 0) {
+          // like the original, no upper bound: late pixels spill into the next rows
+          const p = bx + cx; if (p < 65536) d[p] = s[p];
+          const m = bx + 0x27f - cx; if (m >= 0) d[m] = s[m];
+        }
+        off[r] += 2;
+        bx += 0x280;
+      }
+      g.dirty = true;
+      while (sys.timer(0) <= 1) yield sys.timers[0] + 2;
+    }
+  }
+
+  // ---- input --------------------------------------------------------------
+  pollMouse() {
+    this.mouseX = Math.round(this.sys.mx);
+  }
+  get mouseLeft() { return this.sys.btnLeft; }
+  takeKey() { if (!this.sys.keyPressed()) return 0; const k = this.sys.readKey(); this.sys.flushKeys(); return k; }
+  consumeRightClick() {
+    if (this.rightClick || this.sys.btnRight) { this.rightClick = false; return true; }
+    return false;
+  }
+}

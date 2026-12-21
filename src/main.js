@@ -1,0 +1,20 @@
+import { App } from './app.js';
+import { Shell } from './shell.js';
+
+const canvas = document.getElementById('screen');
+const start = document.getElementById('start');
+
+async function boot() {
+  const [app, order] = await Promise.all([App.create(canvas), fetch('data/order.json').then(r => r.json())]);
+  const shell = new Shell(app, order);
+  window.electranoid = { app, shell };
+  app.sys.onUserGesture = () => app.snd.unlock();
+  const go = () => {
+    start.remove();
+    app.snd.unlock();
+    app.sys.run(() => shell.main());
+  };
+  if (new URLSearchParams(location.search).has('autostart')) go();
+  else start.addEventListener('click', go, { once: true });
+}
+boot();
