@@ -1393,6 +1393,7 @@ export class Game {
     yield* this.ready();
     g.setClip(0x3f, 4, 0x13b, 0xc7);
     sys.touchRelative = true;
+    sys.timeScale = 1;
     this.app.mouseX = this.px;
     sys.setMouse(this.px, 0xb9);
     yield* sys.retrace();
@@ -1475,11 +1476,30 @@ export class Game {
     if (this.paddleDead || this.levelDone) {
       this.cleared = this.busy();
       this.clearField();
-      do { yield* this.frame(); } while (this.busy());
+      if (this.paddleDead) {
+        // Move on as soon as the paddle's explosion has played, instead of
+        // waiting for enemies or a missile to leave the screen (not original)
+        for (let n = 0; n < 36 && this.busy(); n++) yield* this.frame();
+        this.wipeField();
+        sys.timeScale = this.app.betweenLivesSpeed;
+      } else {
+        do { yield* this.frame(); } while (this.busy());
+      }
     }
     if (this.levelDone) { yield* this.exitClose(); yield* sys.delay(0xfa); }
     g.resetClip();
     this.snd.call(0x245);
+  }
+  // drop everything still moving and restore the field from the clean pages
+  wipeField() {
+    const g = this.g;
+    this.eActive.fill(0); this.sActive.fill(0); this.bActive.fill(0); this.eDying.fill(0);
+    this.missile = 0; this.expl = 0; this.laserL = 0; this.laserR = 0; this.pellet = false;
+    this.door = false; this.doorOpening = false;
+    g.resetClip();
+    // page 5 holds the field with its blocks and nothing moving
+    g.copyRect(0x3f, 0, 0x13b, 0xc7, 5, 1);
+    g.copyRect(0x3f, 0, 0x13b, 0xc7, 1, 0);
   }
   playerBallsGone() { return !this.bActive[0] && !this.bActive[1] && !this.bActive[2]; } // 38EA
 
@@ -1514,18 +1534,21 @@ export class Game {
         } else yield* app.dissolve(1);
         if (newLevel) yield* this.levelWindow();
         newLevel = false;
+        sys.timeScale = this.app.betweenLivesSpeed;
         yield* this.serve();
         yield* sys.delay(0x1f4);
         yield* this.play();
+        if (!this.quit) sys.timeScale = app.betweenLivesSpeed;
         if (this.levelDone) { this.level++; this.lives++; newLevel = true; }
         if (!this.quit) {
           g.setPage(1);
           this.drawPaddles(false, true);
           g.copyRect(4, 4, 0x3a, 0x77, 1, 3);
         }
-        if (this.lives === 0 && !this.quit) { yield* this.gameOver(); over = true; }
+        if (this.lives === 0 && !this.quit) { sys.timeScale = 1; yield* this.gameOver(); over = true; }
         if (this.quit || over || this.level === 10) break;
       }
+      sys.timeScale = 1;
       this.snd.stopMusic();
       g.shadowMin = 0x70;
       if (demo && !this.quit) { yield* app.fadeOut(); continue; }

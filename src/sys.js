@@ -165,13 +165,16 @@ export class Sys {
   run(genFn) {
     this.main = genFn();
     this.waitUntil = 0;
-    this.realStart = performance.now();
+    // timeScale > 1 runs the virtual clock faster than real time; used to
+    // hurry the sequences between lives without touching play speed
+    this.timeScale = 1;
+    let target = this.clock, last = performance.now();
     const frame = now => {
-      let real = now - this.realStart;
       // don't try to catch up more than 250 ms (tab was hidden etc.)
-      if (real - this.clock > 250) { this.realStart += real - this.clock - 250; real = this.clock + 250; }
+      target += Math.min(now - last, 250) * this.timeScale;
+      last = now;
       let guard = 0;
-      while (this.main && this.waitUntil <= real && guard++ < 100000) {
+      while (this.main && this.waitUntil <= target && guard++ < 100000) {
         if (this.waitUntil > this.clock) this.clock = this.waitUntil;
         let r;
         try { r = this.main.next(); }
@@ -180,7 +183,8 @@ export class Sys {
         const t = typeof r.value === 'number' ? r.value : this.clock + 1;
         this.waitUntil = t;
       }
-      if (this.clock < real && (!this.main || this.waitUntil > real)) this.clock = Math.min(real, this.waitUntil);
+      if (this.clock < target && (!this.main || this.waitUntil > target)) this.clock = Math.min(target, this.waitUntil);
+      if (target - this.clock > 250 * this.timeScale) target = this.clock;
       this.present();
       if (this.main) requestAnimationFrame(frame);
     };

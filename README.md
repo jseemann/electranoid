@@ -67,6 +67,8 @@ Screens were compared against the original running in DOSBox; menus and instruct
 - The OPL2 synthesizer is an approximation of the Yamaha chip, so instrument timbres are close to the original rather than bit-exact. Note pitches and timing follow the original driver.
 - The browser mouse is absolute: the paddle follows the pointer's position. The original read relative mouse movement through the DOS mouse driver, so the Mouse Sens setting is kept and saved but doesn't change paddle speed.
 - The top 10 also appears right after the intro, which the original didn't do.
+- Between lives and levels (explosion, paddle drop, READY and LEVEL windows) the game runs 4 times faster than the original so you get back to playing sooner. Play itself is at the original speed. Change `betweenLivesSpeed` in `src/app.js` to adjust, or set it to 1 for the original pacing.
+- When you lose a paddle, the game moves on as soon as the explosion has played. The original waited until every enemy and missile had left the screen.
 - The first click or key press is needed before audio can start (browser autoplay rules), so the DOS start-up text doubles as a "press any key" screen.
 
 ## Layout
