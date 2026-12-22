@@ -3,6 +3,8 @@
 // ordering information shown when the player quits.
 
 import { Game } from './game.js';
+import { Sprite } from './gfx.js';
+import { THEME } from './xmas.js';
 
 export class Shell {
   constructor(app, order) {
@@ -59,7 +61,16 @@ export class Shell {
     const w = x2 - x1 + 1;
     let x = 0xa0 - (w >> 1), xe = x + w;
     g.bg = 0xff;
-    if (n === 0) {
+    if (n === 3 && THEME === 'christmas') {
+      // Top 10 screen: "Seemann Christmas Challenge" instead of the TOP 10 picture
+      const small = this.titleText('Seemann', 1, [0x10, 2]), big = this.titleText('Christmas Challenge', 2);
+      g.setPage(1);
+      for (const [sp, y] of [[small, 2], [big, 13]]) {
+        const tx = 0xa0 - (sp.w >> 1);
+        g.draw(tx + 3, y + 3, sp, 4); g.draw(tx, y, sp, 1);
+      }
+      x = 0xa0 - (big.w >> 1); xe = x + big.w;
+    } else if (n === 0) {
       let s = g.getImage(1, 0x7d, 0x9f, 0x9f);
       g.setPage(1); g.draw(x + 5, 8, s, 4); g.draw(x, 3, s, 1);
       g.setPage(2);
@@ -76,6 +87,22 @@ export class Shell {
         if (bx < x || bx > xe) { g.draw(bx + 3, 0x12, ball, 4); g.draw(bx, 0xf, ball, 1); }
       }
     }
+  }
+
+  // text in the red title gradient as a sprite, optionally scaled up
+  titleText(str, scale, grad = [0x70, 1]) {
+    const g = this.g, app = this.app;
+    app.setFont('stop');
+    const w = g.textWidth(str) + 1, h = app.fonts.stop.height;
+    const save = g.active;
+    g.setPage(7); g.bg = 0xff; g.fillRect(0, 0, w + 1, h + 1, 0xff);
+    g.setGradient(grad[0], grad[1]); g.text(0, 0, str); g.textGradient = false;
+    const s1 = g.getImage(0, 0, w, h - 1);
+    g.setPage(save);
+    if (scale === 1) return s1;
+    const out = new Sprite(s1.w * scale, s1.h * scale);
+    for (let y = 0; y < out.h; y++) for (let x = 0; x < out.w; x++) out.data[y * out.w + x] = s1.data[Math.floor(y / scale) * s1.w + Math.floor(x / scale)];
+    return out;
   }
 
   // 0000:1E23 four bouncing balls behind the menus
@@ -415,7 +442,7 @@ export class Shell {
     this.header(3);
     ui.clearButtons();
     ui.drawButtons();
-    this.shadowText(0xa0, 0x38, 'You ranked #' + (rank + 1) + ' on the Top 10 list.', 'center');
+    this.shadowText(0xa0, 0x38, 'You ranked #' + (rank + 1) + (THEME === 'christmas' ? ' in the Christmas Challenge!' : ' on the Top 10 list.'), 'center');
     this.shadowText(0xa0, 0x4c, 'Please enter your name:', 'center');
     const x1 = 0x58, x2 = x1 + 0x90, y1 = 0x6c, y2 = 0x84;
     g.setPage(1);

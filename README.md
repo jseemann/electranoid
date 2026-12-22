@@ -35,6 +35,10 @@ ES modules and the AudioWorklet need a real HTTP origin; opening the file direct
 
 On a phone or tablet: in menus, tap a button. During play, drag on the game or in the strip below it to move the paddle (it moves by however far you drag) and tap quickly to launch, so a finger resting on the screen won't let go of a caught ball. Lasers and missiles fire by themselves on touch screens; with a mouse they fire on click. Tap with two fingers to pause. On the name entry screen, tap to bring up the keyboard.
 
+## Seemann Christmas Challenge
+
+The levels keep their original block layouts, recolored for Christmas: a tree on level 1, baubles and a candy cane on level 2, a wreath on level 9, and red, green and gold ribbons on the rest. Only plain blocks change color (they all score the same), so play is unchanged; bronze, silver and gold blocks keep their look. The Top 10 screen is titled "Seemann Christmas Challenge". Set `THEME = ''` in `src/xmas.js` to go back to the original colors and title.
+
 ## Shared top 10
 
 The shared table is served by the Cloudflare Worker in `worker/`, deployed at `https://electranoid-scores.jseemann.workers.dev` and set in `src/config.js`. If `SCORE_SERVER` is empty or the Worker can't be reached, each browser keeps its own top 10. To deploy it again or to another account (free plan is enough):

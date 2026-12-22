@@ -4,6 +4,7 @@
 
 import { Sprite } from './gfx.js';
 import { Picture } from './res.js';
+import { themeLevel } from './xmas.js';
 
 const pad3 = n => String(n).padStart(3, '0');
 
@@ -84,7 +85,7 @@ export class Game {
   }
 
   // 0451:0106 read LEVELnnn.RMP
-  readLevel(n) { this.map.set(this.res.level(n)); }
+  readLevel(n) { this.map.set(themeLevel(n, this.res.level(n))); }
 
   // 0451:0552 bottom-left panel with the paddle drop tube
   panel(a, b) {
