@@ -37,7 +37,7 @@ On a phone or tablet: in menus, tap a button. During play, drag on the game or i
 
 ## Seemann Christmas Challenge
 
-The levels keep their original block layouts, recolored for Christmas: a tree on level 1, baubles and a candy cane on level 2, a wreath on level 9, and red, green and gold ribbons on the rest. Only plain blocks change color (they all score the same), so play is unchanged; bronze, silver and gold blocks keep their look. The Top 10 screen is titled "Seemann Christmas Challenge". Set `THEME = ''` in `src/xmas.js` to go back to the original colors and title.
+The levels keep their original block layouts, recolored for Christmas: a tree on level 1, red and green mistletoe on level 2, JOY spelled across level 3, a wreath on level 9, and red, green and gold ribbons on the rest. Only plain blocks change color (they all score the same), so play is unchanged; bronze, silver and gold blocks keep their look, except on level 3, where they became plain blocks to make room for JOY (so level 3 is a little easier than the original). The Top 10 screen is titled "Seemann Christmas Challenge". Set `THEME = ''` in `src/xmas.js` to go back to the original colors and title.
 
 ## Shared top 10
 
