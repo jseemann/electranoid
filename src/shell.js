@@ -430,10 +430,6 @@ export class Shell {
     PLAYERS.forEach((p, k) => {
       const x = k < 3 ? 0x24 : 0xa6, y = 0x8f + (k % 3) * 0xb, b = app.bests[p];
       this.shadowText(x, y, p, 'left', 'stop', [0x10, 2]);
-      if (b) {
-        if (b.level) this.shadowText(x + 0x3e, y, 'L' + b.level, 'right', 'stop');
-        if (b.device) this.shadowText(x + 0x42, y, b.device, 'left', 'stop');
-      }
       this.shadowText(x + 0x76, y, b ? String(b.score) : '-', 'right', 'stop', this.hotGrad());
     });
     g.copyPage(1, 2);

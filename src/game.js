@@ -1561,7 +1561,7 @@ export class Game {
           this.drawPaddles(false, true);
           g.copyRect(4, 4, 0x3a, 0x77, 1, 3);
         }
-        if (this.lives === 0 && !this.quit) { sys.timeScale = 2; yield* this.gameOver(); over = true; }
+        if (this.lives === 0 && !this.quit) { sys.timeScale = 1.5; yield* this.gameOver(); over = true; }
         if (this.quit || over || this.level === 10) break;
       }
       sys.timeScale = 1;

@@ -62,7 +62,7 @@ export class App {
     this.lastPalette = new Uint8Array(768);
     this.mouseX = 160;
     this.vsync = true;
-    this.betweenLivesSpeed = 4;   // paddle drop, READY and LEVEL windows run this much faster
+    this.betweenLivesSpeed = 2.5; // paddle drop, READY and LEVEL windows run this much faster
     this.enemies = true;
     this.helpLines = this.res.lines('HELP.TXT');
     this.loadSettings();
