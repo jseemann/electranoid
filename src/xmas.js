@@ -41,11 +41,11 @@ export function themeLevel(level, map) {
       else if (r <= 8) out = ornaments[c + ',' + r] || G;
       else out = (c === 6 || c === 7) ? W : 6;
     } else if (n === 2) {
-      // three baubles and a candy cane
-      if (c <= 3 && r <= 6) out = v === 2 ? R : Y;                       // red bauble, gold middle
-      else if (c >= 5 && c <= 8 && r >= 4 && r <= 10) out = v === 7 ? G : R;  // green bauble, red middle
-      else if (c >= 10 && r <= 8 && (v === 5 || v === 6)) out = v === 5 ? Y : R;  // gold bauble
-      else out = (c + r) % 2 ? R : W;                                    // candy cane
+      // three sprigs of mistletoe: green leaves round red berries, and a candy cane
+      if (c <= 3 && r <= 6) out = v === 2 ? G : R;
+      else if (c >= 5 && c <= 8 && r >= 4 && r <= 10) out = v === 7 ? G : R;
+      else if (c >= 10 && r <= 8 && (v === 5 || v === 6)) out = v === 5 ? G : R;
+      else out = (c + r) % 2 ? R : G;                                    // stems
     } else if (MAPS[n] && MAPS[n][v]) out = MAPS[n][v];
     map[i] = out;
   }
