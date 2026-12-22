@@ -39,7 +39,9 @@ export class Sys {
 
   // ---- timers (segment 1045) ------------------------------------------
   resetTimer(n) { this.timers[n] = this.clock; }
-  timer(n) { return Math.floor(this.clock - this.timers[n]) & 0x7fff; }
+  // the small epsilon keeps float rounding from turning an elapsed 2 ms into
+  // 1.999... ms, which used to stall a wait forever (seen near clock = 16384)
+  timer(n) { return Math.floor(this.clock - this.timers[n] + 1e-6) & 0x7fff; }
 
   // ---- waiting helpers --------------------------------------------------
   *sleep(ms) { const t = this.clock + ms; while (this.clock < t) yield t; }
@@ -178,7 +180,7 @@ export class Sys {
     // timeScale > 1 runs the virtual clock faster than real time; used to
     // hurry the sequences between lives without touching play speed
     this.timeScale = 1;
-    let target = this.clock, last = performance.now();
+    let target = this.clock, last = performance.now(), stall = 0;
     const frame = now => {
       // don't try to catch up more than 250 ms (tab was hidden etc.)
       target += Math.min(now - last, 250) * this.timeScale;
@@ -190,7 +192,11 @@ export class Sys {
         try { r = this.main.next(); }
         catch (e) { console.error('Electranoid stopped:', e); this.main = null; break; }
         if (r.done) { this.main = null; break; }
-        const t = typeof r.value === 'number' ? r.value : this.clock + 1;
+        let t = typeof r.value === 'number' ? r.value : this.clock + 1;
+        // safety net: a wait that keeps asking for a time already passed
+        // would spin forever with the clock stopped, so nudge the clock on
+        if (t <= this.clock) { if (++stall > 1000) { t = this.clock + 1; stall = 0; } }
+        else stall = 0;
         this.waitUntil = t;
       }
       if (this.clock < target && (!this.main || this.waitUntil > target)) this.clock = Math.min(target, this.waitUntil);
