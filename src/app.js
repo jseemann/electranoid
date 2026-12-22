@@ -59,17 +59,19 @@ export class App {
   loadSettings() {
     // 0000:000A defaults
     this.soundSource = 1; this.sfxOn = true; this.musicOn = true; this.mouseSens = 1;
-    this.names = []; this.scores = [];
-    for (let i = 0; i < 10; i++) { this.names.push('Anonymous'); this.scores.push((10 - i) * 100); }
+    this.names = []; this.scores = []; this.levels = []; this.devices = [];
+    for (let i = 0; i < 10; i++) { this.names.push('Anonymous'); this.scores.push((10 - i) * 100); this.levels.push(0); this.devices.push(''); }
     try {
       const s = JSON.parse(localStorage.getItem(SAVE_KEY));
       if (s) Object.assign(this, s);
+      if (!Array.isArray(this.levels) || this.levels.length < 10) this.levels = Array(10).fill(0);
+      if (!Array.isArray(this.devices) || this.devices.length < 10) this.devices = Array(10).fill('');
     } catch (e) { /* first run */ }
     this.applySettings();
   }
   saveSettings() {
-    const { soundSource, sfxOn, musicOn, mouseSens, names, scores } = this;
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify({ soundSource, sfxOn, musicOn, mouseSens, names, scores })); } catch (e) { }
+    const { soundSource, sfxOn, musicOn, mouseSens, names, scores, levels, devices } = this;
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify({ soundSource, sfxOn, musicOn, mouseSens, names, scores, levels, devices })); } catch (e) { }
   }
   // ---- name entry on phones -------------------------------------------------
   // The canvas can't raise a phone keyboard, so name entry uses a hidden text
@@ -103,6 +105,9 @@ export class App {
     if (!t || !Array.isArray(t.names) || !Array.isArray(t.scores) || t.names.length < 10) return;
     this.names = t.names.slice(0, 10).map(n => String(n).replace(/[^\x20-\x7e]/g, '').slice(0, 16) || 'Anonymous');
     this.scores = t.scores.slice(0, 10).map(n => Math.max(0, Math.floor(+n) || 0));
+    const lv = Array.isArray(t.levels) ? t.levels : [], dv = Array.isArray(t.devices) ? t.devices : [];
+    this.levels = Array.from({ length: 10 }, (_, i) => { const n = Math.floor(+lv[i]); return n >= 1 && n <= 10 ? n : 0; });
+    this.devices = Array.from({ length: 10 }, (_, i) => (dv[i] === 'C' || dv[i] === 'M') ? dv[i] : '');
     this.saveSettings();
   }
   async fetchScores() {
@@ -114,16 +119,24 @@ export class App {
       return true;
     } catch (e) { return false; }
   }
-  async postScore(name, score) {
+  async postScore(name, score, level, device) {
     if (!SCORE_SERVER) return false;
     try {
       const r = await fetch(SCORE_SERVER.replace(/\/$/, '') + '/scores', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, score }),
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, score, level, device }),
       });
       if (!r.ok) return false;
       this.setTable(await r.json());
       return true;
     } catch (e) { return false; }
+  }
+  // 'M' for phones and tablets, 'C' for computers. iPads report themselves
+  // as Macs, so a Mac with a touch screen counts as mobile.
+  deviceType() {
+    const ua = navigator.userAgent || '';
+    if (/Android|iPhone|iPad|iPod|Mobile/i.test(ua)) return 'M';
+    if (/Macintosh/.test(ua) && (navigator.maxTouchPoints || 0) > 1) return 'M';
+    return 'C';
   }
   // wait for a promise from game code, without freezing the screen
   *wait(promise, ms = 4000) {

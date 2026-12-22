@@ -275,7 +275,7 @@ export class Shell {
           ui.hotColor = 0x70; ui.hotStep = 1;
           g.setPage(0); g.bg = 0; g.clearPage();
           this.initBalls();
-          if (choice === 1) { yield* this.gameEnd(game.score); back = false; }
+          if (choice === 1) { yield* this.gameEnd(game.score, Math.min(game.level + 1, 10)); back = false; }
           break;
         }
         else if (r === 2) yield* this.top10(false);
@@ -415,6 +415,12 @@ export class Shell {
     ui.drawButtons();
     for (let i = 0; i <= 9; i++) this.shadowText(0x24, i * 0xc + 0x28, (i + 1) + '.', 'left', 'stop');
     for (let i = 0; i <= 9; i++) this.shadowText(0x3c, i * 0xc + 0x28, app.names[i], 'left', 'stop');
+    // level reached and device (C computer, M mobile), between name and score
+    for (let i = 0; i <= 9; i++) {
+      const y = i * 0xc + 0x28;
+      if (app.levels[i]) this.shadowText(0xd0, y, 'L' + app.levels[i], 'right', 'stop');
+      if (app.devices[i]) this.shadowText(0xd8, y, app.devices[i], 'left', 'stop');
+    }
     for (let i = 0; i <= 9; i++) this.shadowText(0x11c, i * 0xc + 0x28, String(app.scores[i]), 'right', 'stop', this.hotGrad());
     g.copyPage(1, 2);
     this.drawBalls();
@@ -425,20 +431,23 @@ export class Shell {
   }
 
   // 0000:1764 after a game: high score entry
-  *gameEnd(score) {
+  *gameEnd(score, level = 0) {
     const app = this.app;
     yield* app.wait(app.fetchScores(), 2500);
     let ranked = false;
     for (let i = 0; i <= 9; i++) {
-      if (score > app.scores[i]) { ranked = true; yield* this.enterName(i, score); break; }
+      if (score > app.scores[i]) { ranked = true; yield* this.enterName(i, score, level); break; }
     }
     yield* this.top10(!ranked, false);
   }
   // 0000:13BD name entry
-  *enterName(rank, score) {
+  *enterName(rank, score, level = 0) {
     const app = this.app, g = this.g, sys = this.sys, ui = this.ui;
+    const device = app.deviceType();
     app.names.splice(rank, 0, ''); app.names.length = 10;
     app.scores.splice(rank, 0, score); app.scores.length = 10;
+    app.levels.splice(rank, 0, level); app.levels.length = 10;
+    app.devices.splice(rank, 0, device); app.devices.length = 10;
     this.header(3);
     ui.clearButtons();
     ui.drawButtons();
@@ -509,7 +518,7 @@ export class Shell {
     if (!name.trim().length) name = 'Anonymous';
     app.names[rank] = name.slice(0, 16);
     app.saveSettings();
-    yield* app.wait(app.postScore(app.names[rank], score), 4000);
+    yield* app.wait(app.postScore(app.names[rank], score, level, device), 4000);
   }
 
   // ---- 0000:181E setup -------------------------------------------------------
