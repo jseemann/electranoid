@@ -162,12 +162,13 @@ export class Sys {
     window.addEventListener('keydown', e => {
       if (e.target && e.target.tagName === 'INPUT') return;
       if (e.key === 'Shift') this.shift = true;
+      if (e.key === ' ') { this.space = true; e.preventDefault(); if (this.spaceIsFire) return; }
       const code = keyCode(e);
       if (code !== null) { this.keys.push(code); if (this.keys.length > 16) this.keys.shift(); e.preventDefault(); }
       if (this.onUserGesture) this.onUserGesture();
     });
-    window.addEventListener('keyup', e => { if (e.key === 'Shift') this.shift = false; });
-    window.addEventListener('blur', () => { this.shift = false; this.btnLeft = this.btnRight = false; });
+    window.addEventListener('keyup', e => { if (e.key === 'Shift') this.shift = false; if (e.key === ' ') this.space = false; });
+    window.addEventListener('blur', () => { this.shift = this.space = false; this.btnLeft = this.btnRight = false; });
   }
 
   // ---- main loop ----------------------------------------------------------

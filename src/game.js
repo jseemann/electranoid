@@ -1029,7 +1029,7 @@ export class Game {
     }
     // sprites
     for (let i = 0; i < 6; i++) if (this.bActive[i]) {
-      let s = this.power ? this.powerSpr[this.powerFrame] : this.ballSpr[0];
+      let s = this.power ? this.powerSpr[this.powerFrame] : this.playerBall();
       if (i > 2) s = this.ballSpr[this.bType[i]];
       g.draw(this.bx[i], this.by[i], s, 1);
     }
@@ -1319,6 +1319,19 @@ export class Game {
     yield* app.dissolve(1);
   }
 
+  // the player's ball, drawn a few shades brighter than the original grey
+  // so it stands out from enemy balls
+  playerBall() {
+    const src = this.ballSpr[0];
+    if (this._bright && this._brightSrc === src) return this._bright;
+    const lift = { 21: 15, 23: 16, 24: 17, 25: 18, 26: 19, 27: 21, 28: 23, 29: 24 };
+    const out = Object.create(Object.getPrototypeOf(src));
+    Object.assign(out, src);
+    out.data = src.data.map(v => lift[v] ?? v);
+    this._bright = out; this._brightSrc = src;
+    return out;
+  }
+
   // 0451:4463 pause window (Play / Quit)
   *pause() {
     const g = this.g, app = this.app, sys = this.sys, ui = app.ui;
@@ -1339,6 +1352,7 @@ export class Game {
     ui.drawButtons();
     this.snd.pauseMusic(true);
     yield* app.dissolve(1);
+    sys.flushKeys();
     const r = yield* ui.dialog();
     g.restore(4, 1); g.restore(5, 2); g.restore(6, 3);
     yield* app.dissolve(1);
@@ -1392,7 +1406,7 @@ export class Game {
     this.bLastActive = null;
     yield* this.ready();
     g.setClip(0x3f, 4, 0x13b, 0xc7);
-    sys.touchRelative = true;
+    sys.touchRelative = true; sys.spaceIsFire = true;
     sys.timeScale = 1;
     this.app.mouseX = this.px;
     sys.setMouse(this.px, 0xb9);
@@ -1419,7 +1433,7 @@ export class Game {
           this.applyPellet(this.morphPellet);
         }
       }
-      let launch = this.app.mouseLeft;
+      let launch = this.app.mouseLeft || sys.space;
       // on touch screens lasers and missiles fire by themselves
       if (sys.touchActive && (this.paddleSprite === 0xaf || this.paddleSprite === 0xa0)) launch = true;
       if (this.demo) {
@@ -1467,14 +1481,14 @@ export class Game {
         }
       }
       if (this.app.consumeRightClick() && !this.exitOpen && !this.exitAnim) {
-        sys.touchRelative = false;
+        sys.touchRelative = false; sys.spaceIsFire = false;
         yield* this.pause();
-        sys.touchRelative = true;
+        sys.touchRelative = true; sys.spaceIsFire = true;
         sys.setMouse(this.app.mouseX, 0xb9);
       }
       if (this.paddleDead || this.quit || this.levelDone) break;
     }
-    sys.touchRelative = false;
+    sys.touchRelative = false; sys.spaceIsFire = false;
     if (this.paddleDead || this.levelDone) {
       this.cleared = this.busy();
       this.clearField();
