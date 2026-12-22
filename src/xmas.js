@@ -33,11 +33,13 @@ export function themeLevel(level, map) {
     if (!plain(v)) continue;
     let out = v;
     if (n === 1) {
-      // Christmas tree: gold star on top, green tree with red and gold
-      // ornaments, red and gold presents along the bottom with a trunk
+      // Christmas tree: gold star, solid green tree with a few ornaments
+      // placed in mirror pairs, a trunk in the middle of a plain base row
+      const ornaments = { '5,5': R, '8,5': R, '4,6': Y, '9,6': Y, '3,7': R, '10,7': R, '6,7': Y, '7,7': Y,
+        '2,8': Y, '11,8': Y, '5,8': R, '8,8': R };
       if (r <= 3) out = Y;
-      else if (r <= 8) out = (c * 3 + r * 5) % 7 === 0 ? R : (c * 3 + r * 5) % 7 === 4 ? Y : G;
-      else out = (c === 6 || c === 7) ? W : (c % 2 ? Y : R);
+      else if (r <= 8) out = ornaments[c + ',' + r] || G;
+      else out = (c === 6 || c === 7) ? W : 6;
     } else if (n === 2) {
       // three baubles and a candy cane
       if (c <= 3 && r <= 6) out = v === 2 ? R : Y;                       // red bauble, gold middle
