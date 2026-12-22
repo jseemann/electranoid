@@ -6,7 +6,7 @@ import { Resources, Picture } from './res.js';
 import { Sys } from './sys.js';
 import { UI } from './ui.js';
 import { Sound } from './sound.js';
-import { SCORE_SERVER, PLAYERS } from './config.js';
+import { SCORE_SERVER, PLAYERS, TOP } from './config.js';
 
 class DataSegment {
   constructor(bytes) { this.b = bytes; }
@@ -73,12 +73,13 @@ export class App {
     // 0000:000A defaults
     this.soundSource = 1; this.sfxOn = true; this.musicOn = true; this.mouseSens = 1;
     this.names = []; this.scores = []; this.levels = []; this.devices = []; this.bests = {};
-    for (let i = 0; i < 10; i++) { this.names.push('Anonymous'); this.scores.push((10 - i) * 100); this.levels.push(0); this.devices.push(''); }
+    for (let i = 0; i < TOP; i++) { this.names.push('Anonymous'); this.scores.push((10 - i) * 100); this.levels.push(0); this.devices.push(''); }
     try {
       const s = JSON.parse(localStorage.getItem(SAVE_KEY));
       if (s) Object.assign(this, s);
-      if (!Array.isArray(this.levels) || this.levels.length < 10) this.levels = Array(10).fill(0);
-      if (!Array.isArray(this.devices) || this.devices.length < 10) this.devices = Array(10).fill('');
+      if (!Array.isArray(this.levels) || this.levels.length < TOP) this.levels = Array(TOP).fill(0);
+      if (!Array.isArray(this.devices) || this.devices.length < TOP) this.devices = Array(TOP).fill('');
+      for (const k of ['names', 'scores', 'levels', 'devices']) this[k] = this[k].slice(0, TOP);   // saves from the top 10 days
       this.bests = cleanBests(this.bests);
     } catch (e) { /* first run */ }
     this.applySettings();
@@ -114,14 +115,14 @@ export class App {
     this.updateHint();
   }
 
-  // ---- shared top 10 (worker/worker.js) ---------------------------------
+  // ---- shared top 8 (worker/worker.js) ---------------------------------
   setTable(t) {
-    if (!t || !Array.isArray(t.names) || !Array.isArray(t.scores) || t.names.length < 10) return;
-    this.names = t.names.slice(0, 10).map(n => String(n).replace(/[^\x20-\x7e]/g, '').slice(0, 16) || 'Anonymous');
-    this.scores = t.scores.slice(0, 10).map(n => Math.max(0, Math.floor(+n) || 0));
+    if (!t || !Array.isArray(t.names) || !Array.isArray(t.scores) || t.names.length < TOP) return;
+    this.names = t.names.slice(0, TOP).map(n => String(n).replace(/[^\x20-\x7e]/g, '').slice(0, 16) || 'Anonymous');
+    this.scores = t.scores.slice(0, TOP).map(n => Math.max(0, Math.floor(+n) || 0));
     const lv = Array.isArray(t.levels) ? t.levels : [], dv = Array.isArray(t.devices) ? t.devices : [];
-    this.levels = Array.from({ length: 10 }, (_, i) => { const n = Math.floor(+lv[i]); return n >= 1 && n <= 10 ? n : 0; });
-    this.devices = Array.from({ length: 10 }, (_, i) => (dv[i] === 'C' || dv[i] === 'M') ? dv[i] : '');
+    this.levels = Array.from({ length: TOP }, (_, i) => { const n = Math.floor(+lv[i]); return n >= 1 && n <= 10 ? n : 0; });
+    this.devices = Array.from({ length: TOP }, (_, i) => (dv[i] === 'C' || dv[i] === 'M') ? dv[i] : '');
     this.bests = cleanBests(t.bests);
     this.saveSettings();
   }
@@ -148,7 +149,7 @@ export class App {
   // 'M' for phones and tablets, 'C' for computers. iPads report themselves
   // as Macs, so a Mac with a touch screen counts as mobile.
   // record a finished game locally (the server's answer replaces this when
-  // it arrives); returns the Top 10 rank or -1
+  // it arrives); returns the Top 8 rank or -1
   recordScore(name, score, level, device) {
     const b = this.bests[name];
     if (!b || score > b.score) this.bests[name] = { score, level, device };
@@ -156,7 +157,7 @@ export class App {
     if (i >= 0) {
       this.names.splice(i, 0, name); this.scores.splice(i, 0, score);
       this.levels.splice(i, 0, level); this.devices.splice(i, 0, device);
-      this.names.length = this.scores.length = this.levels.length = this.devices.length = 10;
+      this.names.length = this.scores.length = this.levels.length = this.devices.length = TOP;
     }
     this.saveSettings();
     return i;

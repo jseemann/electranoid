@@ -5,7 +5,7 @@
 import { Game } from './game.js';
 import { Sprite } from './gfx.js';
 import { THEME } from './xmas.js';
-import { PLAYERS } from './config.js';
+import { PLAYERS, TOP } from './config.js';
 
 export class Shell {
   constructor(app, order) {
@@ -244,7 +244,7 @@ export class Shell {
         ui.clearButtons();
         ui.addButton(0, 0x69, 0x43, 2, '~Instructions', 'I', 1, 1);
         ui.addButton(1, 0x23, 0x6b, 1, '~Play', '\rP', 1, 2);
-        ui.addButton(2, 0x7d, 0x6b, 1, '~Top 10', 'T', 1, 3);
+        ui.addButton(2, 0x7d, 0x6b, 1, '~Top 8', 'T', 1, 3);
         ui.addButton(3, 0xd7, 0x6b, 1, 'Set~up', 'U', 1, 4);
         ui.addButton(4, 0x50, 0x93, 1, '~Demo', 'D', 1, 5);
         ui.addButton(5, 0xaa, 0x93, 1, '~Quit', '\x1bQ', 1, 6);
@@ -414,9 +414,9 @@ export class Shell {
     ui.clearButtons();
     ui.addButton(0, 0x6e, 0xb5, 2, '~Continue', '\rC', 1, 0x14);
     ui.drawButtons();
-    // Top 10: rank, name, level reached, device (C computer, M mobile), score
-    const row = i => i * 0xa + 0x25;
-    for (let i = 0; i <= 9; i++) {
+    // Top 8: rank, name, level reached, device (C computer, M mobile), score
+    const row = i => i * 0xc + 0x27;
+    for (let i = 0; i < TOP; i++) {
       const y = row(i);
       this.shadowText(0x24, y, (i + 1) + '.', 'left', 'stop');
       this.shadowText(0x3c, y, app.names[i], 'left', 'stop');
@@ -426,9 +426,9 @@ export class Shell {
     }
     // each family player's best, two columns of three under the list
     g.setPage(1);
-    g.fillRect(0x24, 0x8c, 0x11c, 0x8c, 0x18);
+    g.fillRect(0x24, 0x8b, 0x11c, 0x8b, 0x18);
     PLAYERS.forEach((p, k) => {
-      const x = k < 3 ? 0x24 : 0xa6, y = 0x90 + (k % 3) * 0xa, b = app.bests[p];
+      const x = k < 3 ? 0x24 : 0xa6, y = 0x8f + (k % 3) * 0xb, b = app.bests[p];
       this.shadowText(x, y, p, 'left', 'stop', [0x10, 2]);
       if (b) {
         if (b.level) this.shadowText(x + 0x3e, y, 'L' + b.level, 'right', 'stop');

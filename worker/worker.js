@@ -1,5 +1,5 @@
-// Shared Electranoid top 10, stored in Cloudflare Workers KV.
-//   GET  /scores                              -> { names, scores, levels, devices } (10 each)
+// Shared Electranoid top 8, stored in Cloudflare Workers KV.
+//   GET  /scores                              -> { names, scores, levels, devices } (8 each)
 //   POST /scores  { name, score, level, device } -> the updated table
 // level is the level the player reached (1-10); device is 'C' (computer)
 // or 'M' (mobile). Both are optional and shown blank when missing.
@@ -8,12 +8,13 @@
 // Anyone can post a score: the game runs in the browser, so a determined
 // player can fake one. The checks below only keep out garbage.
 
-const KEY = 'top10';
+const KEY = 'top10';   // the stored key keeps its old name
+export const SIZE = 8;
 const DEFAULT = {
-  names: Array(10).fill('Anonymous'),
-  scores: [1000, 900, 800, 700, 600, 500, 400, 300, 200, 100],
-  levels: Array(10).fill(0),
-  devices: Array(10).fill(''),
+  names: Array(SIZE).fill('Anonymous'),
+  scores: [1000, 900, 800, 700, 600, 500, 400, 300],
+  levels: Array(SIZE).fill(0),
+  devices: Array(SIZE).fill(''),
   bests: {},
 };
 const MAX_SCORE = 10_000_000;
@@ -40,8 +41,10 @@ async function load(env) {
   const t = await env.SCORES.get(KEY, 'json');
   if (!(t && Array.isArray(t.names) && Array.isArray(t.scores))) return structuredClone(DEFAULT);
   // tables saved before levels and devices existed
-  if (!Array.isArray(t.levels)) t.levels = Array(10).fill(0);
-  if (!Array.isArray(t.devices)) t.devices = Array(10).fill('');
+  if (!Array.isArray(t.levels)) t.levels = Array(SIZE).fill(0);
+  if (!Array.isArray(t.devices)) t.devices = Array(SIZE).fill('');
+  // tables saved when this was a top 10
+  t.names.length = t.scores.length = t.levels.length = t.devices.length = SIZE;
   if (!t.bests || typeof t.bests !== 'object') t.bests = {};
   return t;
 }
@@ -82,7 +85,7 @@ export function insert(table, name, score, level = 0, device = '') {
   if (i < 0) return { table, rank: -1 };
   table.names.splice(i, 0, name); table.scores.splice(i, 0, score);
   table.levels.splice(i, 0, level); table.devices.splice(i, 0, device);
-  table.names.length = table.scores.length = table.levels.length = table.devices.length = 10;
+  table.names.length = table.scores.length = table.levels.length = table.devices.length = SIZE;
   return { table, rank: i };
 }
 

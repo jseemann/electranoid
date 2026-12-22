@@ -41,7 +41,7 @@ The levels keep their original block layouts, recolored for Christmas: a tree on
 
 ## Players and bests
 
-After each game you pick who played from six buttons: Katie, Ellie, Jason, Ann, David and Debra. The Top 10 shows each score's level reached and device (C for a computer, M for a phone or tablet), and under it each player's best score. The worker only accepts those six names; change `PLAYERS` in both `src/config.js` and `worker/worker.js` to edit the list.
+After each game you pick who played from six buttons: Katie, Ellie, Jason, Ann, David and Debra. The Top 8 shows each score's level reached and device (C for a computer, M for a phone or tablet), and under it each player's best score. The table keeps the top 8 (`TOP` in `src/config.js`, `SIZE` in the worker). The worker only accepts those six names; change `PLAYERS` in both `src/config.js` and `worker/worker.js` to edit the list.
 
 ## Shared top 10
 
