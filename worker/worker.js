@@ -3,6 +3,8 @@
 //   POST /scores  { name, score, level, device } -> the updated table
 // level is the level the player reached (1-10); device is 'C' (computer)
 // or 'M' (mobile). Both are optional and shown blank when missing.
+// name must be one of PLAYERS. The table also keeps each player's best:
+//   bests: { Katie: { score, level, device }, ... }
 // Anyone can post a score: the game runs in the browser, so a determined
 // player can fake one. The checks below only keep out garbage.
 
@@ -12,8 +14,10 @@ const DEFAULT = {
   scores: [1000, 900, 800, 700, 600, 500, 400, 300, 200, 100],
   levels: Array(10).fill(0),
   devices: Array(10).fill(''),
+  bests: {},
 };
 const MAX_SCORE = 10_000_000;
+export const PLAYERS = ['Katie', 'Ellie', 'Jason', 'Ann', 'David', 'Debra'];
 
 function cors(origin, allowed) {
   const ok = allowed === '*' || allowed.split(',').map(s => s.trim()).includes(origin);
@@ -38,6 +42,7 @@ async function load(env) {
   // tables saved before levels and devices existed
   if (!Array.isArray(t.levels)) t.levels = Array(10).fill(0);
   if (!Array.isArray(t.devices)) t.devices = Array(10).fill('');
+  if (!t.bests || typeof t.bests !== 'object') t.bests = {};
   return t;
 }
 
@@ -50,6 +55,18 @@ export function cleanName(name) {
 export function validScore(score) {
   // every way to score in the game (blocks 25/50/75, enemies 250/500) is a multiple of 25
   return Number.isInteger(score) && score > 0 && score <= MAX_SCORE && score % 25 === 0;
+}
+
+export function player(name) {
+  if (typeof name !== 'string') return null;
+  return PLAYERS.find(p => p.toLowerCase() === name.trim().toLowerCase()) || null;
+}
+
+export function updateBest(table, name, score, level, device) {
+  const b = table.bests[name];
+  if (b && b.score >= score) return false;
+  table.bests[name] = { score, level, device };
+  return true;
 }
 
 export function cleanLevel(level) {
@@ -81,11 +98,13 @@ export default {
     if (request.method === 'POST') {
       let body;
       try { body = await request.json(); } catch { return json({ error: 'bad json' }, 400, headers); }
-      const name = cleanName(body && body.name);
+      const name = player(body && body.name);
       const score = body && body.score;
       if (!name || !validScore(score)) return json({ error: 'invalid entry' }, 400, headers);
-      const { table, rank } = insert(await load(env), name, score, cleanLevel(body.level), cleanDevice(body.device));
-      if (rank >= 0) await env.SCORES.put(KEY, JSON.stringify(table));
+      const level = cleanLevel(body.level), device = cleanDevice(body.device);
+      const { table, rank } = insert(await load(env), name, score, level, device);
+      const best = updateBest(table, name, score, level, device);
+      if (rank >= 0 || best) await env.SCORES.put(KEY, JSON.stringify(table));
       return json({ ...table, rank }, 200, headers);
     }
     return json({ error: 'method not allowed' }, 405, headers);

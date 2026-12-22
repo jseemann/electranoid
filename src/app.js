@@ -6,7 +6,7 @@ import { Resources, Picture } from './res.js';
 import { Sys } from './sys.js';
 import { UI } from './ui.js';
 import { Sound } from './sound.js';
-import { SCORE_SERVER } from './config.js';
+import { SCORE_SERVER, PLAYERS } from './config.js';
 
 class DataSegment {
   constructor(bytes) { this.b = bytes; }
@@ -17,6 +17,19 @@ class DataSegment {
 function b64(s) { const bin = atob(s); const a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a; }
 
 const SAVE_KEY = 'electranoid.dat';
+
+// keep only the family players, with sane values
+function cleanBests(b) {
+  const out = {};
+  if (!b || typeof b !== 'object') return out;
+  for (const p of PLAYERS) {
+    const e = b[p];
+    if (!e) continue;
+    const score = Math.max(0, Math.floor(+e.score) || 0), level = Math.floor(+e.level);
+    if (score > 0) out[p] = { score, level: level >= 1 && level <= 10 ? level : 0, device: e.device === 'C' || e.device === 'M' ? e.device : '' };
+  }
+  return out;
+}
 
 export class App {
   static async create(canvas, base = './') {
@@ -59,19 +72,20 @@ export class App {
   loadSettings() {
     // 0000:000A defaults
     this.soundSource = 1; this.sfxOn = true; this.musicOn = true; this.mouseSens = 1;
-    this.names = []; this.scores = []; this.levels = []; this.devices = [];
+    this.names = []; this.scores = []; this.levels = []; this.devices = []; this.bests = {};
     for (let i = 0; i < 10; i++) { this.names.push('Anonymous'); this.scores.push((10 - i) * 100); this.levels.push(0); this.devices.push(''); }
     try {
       const s = JSON.parse(localStorage.getItem(SAVE_KEY));
       if (s) Object.assign(this, s);
       if (!Array.isArray(this.levels) || this.levels.length < 10) this.levels = Array(10).fill(0);
       if (!Array.isArray(this.devices) || this.devices.length < 10) this.devices = Array(10).fill('');
+      this.bests = cleanBests(this.bests);
     } catch (e) { /* first run */ }
     this.applySettings();
   }
   saveSettings() {
-    const { soundSource, sfxOn, musicOn, mouseSens, names, scores, levels, devices } = this;
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify({ soundSource, sfxOn, musicOn, mouseSens, names, scores, levels, devices })); } catch (e) { }
+    const { soundSource, sfxOn, musicOn, mouseSens, names, scores, levels, devices, bests } = this;
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify({ soundSource, sfxOn, musicOn, mouseSens, names, scores, levels, devices, bests })); } catch (e) { }
   }
   // ---- name entry on phones -------------------------------------------------
   // The canvas can't raise a phone keyboard, so name entry uses a hidden text
@@ -108,6 +122,7 @@ export class App {
     const lv = Array.isArray(t.levels) ? t.levels : [], dv = Array.isArray(t.devices) ? t.devices : [];
     this.levels = Array.from({ length: 10 }, (_, i) => { const n = Math.floor(+lv[i]); return n >= 1 && n <= 10 ? n : 0; });
     this.devices = Array.from({ length: 10 }, (_, i) => (dv[i] === 'C' || dv[i] === 'M') ? dv[i] : '');
+    this.bests = cleanBests(t.bests);
     this.saveSettings();
   }
   async fetchScores() {
@@ -132,6 +147,20 @@ export class App {
   }
   // 'M' for phones and tablets, 'C' for computers. iPads report themselves
   // as Macs, so a Mac with a touch screen counts as mobile.
+  // record a finished game locally (the server's answer replaces this when
+  // it arrives); returns the Top 10 rank or -1
+  recordScore(name, score, level, device) {
+    const b = this.bests[name];
+    if (!b || score > b.score) this.bests[name] = { score, level, device };
+    const i = this.scores.findIndex(s => score > s);
+    if (i >= 0) {
+      this.names.splice(i, 0, name); this.scores.splice(i, 0, score);
+      this.levels.splice(i, 0, level); this.devices.splice(i, 0, device);
+      this.names.length = this.scores.length = this.levels.length = this.devices.length = 10;
+    }
+    this.saveSettings();
+    return i;
+  }
   deviceType() {
     const ua = navigator.userAgent || '';
     if (/Android|iPhone|iPad|iPod|Mobile/i.test(ua)) return 'M';
@@ -181,6 +210,7 @@ export class App {
   }
   // help text for button help ids (HELP.TXT, "*n" sections)
   helpText(id) {
+    if (typeof id === 'string') return id;
     const L = this.helpLines;
     let i = L.indexOf('*' + id);
     if (i < 0) i = L.indexOf('*0');

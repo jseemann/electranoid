@@ -5,6 +5,7 @@
 import { Game } from './game.js';
 import { Sprite } from './gfx.js';
 import { THEME } from './xmas.js';
+import { PLAYERS } from './config.js';
 
 export class Shell {
   constructor(app, order) {
@@ -411,17 +412,30 @@ export class Shell {
     if (refresh) yield* app.wait(app.fetchScores(), 2500);
     this.header(3);
     ui.clearButtons();
-    ui.addButton(0, 0x6e, 0xaf, 2, '~Continue', '\rC', 1, 0x14);
+    ui.addButton(0, 0x6e, 0xb5, 2, '~Continue', '\rC', 1, 0x14);
     ui.drawButtons();
-    for (let i = 0; i <= 9; i++) this.shadowText(0x24, i * 0xc + 0x28, (i + 1) + '.', 'left', 'stop');
-    for (let i = 0; i <= 9; i++) this.shadowText(0x3c, i * 0xc + 0x28, app.names[i], 'left', 'stop');
-    // level reached and device (C computer, M mobile), between name and score
+    // Top 10: rank, name, level reached, device (C computer, M mobile), score
+    const row = i => i * 0xa + 0x25;
     for (let i = 0; i <= 9; i++) {
-      const y = i * 0xc + 0x28;
+      const y = row(i);
+      this.shadowText(0x24, y, (i + 1) + '.', 'left', 'stop');
+      this.shadowText(0x3c, y, app.names[i], 'left', 'stop');
       if (app.levels[i]) this.shadowText(0xd0, y, 'L' + app.levels[i], 'right', 'stop');
       if (app.devices[i]) this.shadowText(0xd8, y, app.devices[i], 'left', 'stop');
+      this.shadowText(0x11c, y, String(app.scores[i]), 'right', 'stop', this.hotGrad());
     }
-    for (let i = 0; i <= 9; i++) this.shadowText(0x11c, i * 0xc + 0x28, String(app.scores[i]), 'right', 'stop', this.hotGrad());
+    // each family player's best, two columns of three under the list
+    g.setPage(1);
+    g.fillRect(0x24, 0x8c, 0x11c, 0x8c, 0x18);
+    PLAYERS.forEach((p, k) => {
+      const x = k < 3 ? 0x24 : 0xa6, y = 0x90 + (k % 3) * 0xa, b = app.bests[p];
+      this.shadowText(x, y, p, 'left', 'stop', [0x10, 2]);
+      if (b) {
+        if (b.level) this.shadowText(x + 0x3e, y, 'L' + b.level, 'right', 'stop');
+        if (b.device) this.shadowText(x + 0x42, y, b.device, 'left', 'stop');
+      }
+      this.shadowText(x + 0x76, y, b ? String(b.score) : '-', 'right', 'stop', this.hotGrad());
+    });
     g.copyPage(1, 2);
     this.drawBalls();
     if (fromGame) { g.copyPage(1, 0); g.palette.set(this.menuPal); yield* app.fadeIn(); }
@@ -430,95 +444,38 @@ export class Shell {
     yield* ui.dialog();
   }
 
-  // 0000:1764 after a game: high score entry
+  // 0000:1764 after a game: say who played, then show the Top 10
   *gameEnd(score, level = 0) {
     const app = this.app;
+    if (score <= 0) { yield* this.top10(true, false); return; }
     yield* app.wait(app.fetchScores(), 2500);
-    let ranked = false;
-    for (let i = 0; i <= 9; i++) {
-      if (score > app.scores[i]) { ranked = true; yield* this.enterName(i, score, level); break; }
-    }
-    yield* this.top10(!ranked, false);
-  }
-  // 0000:13BD name entry
-  *enterName(rank, score, level = 0) {
-    const app = this.app, g = this.g, sys = this.sys, ui = this.ui;
+    const name = yield* this.pickPlayer(score, level);
     const device = app.deviceType();
-    app.names.splice(rank, 0, ''); app.names.length = 10;
-    app.scores.splice(rank, 0, score); app.scores.length = 10;
-    app.levels.splice(rank, 0, level); app.levels.length = 10;
-    app.devices.splice(rank, 0, device); app.devices.length = 10;
+    app.recordScore(name, score, level, device);
+    yield* app.wait(app.postScore(name, score, level, device), 4000);
+    yield* this.top10(false, false);
+  }
+  // replaces the original name entry: pick one of the family players
+  *pickPlayer(score, level) {
+    const app = this.app, g = this.g, ui = this.ui;
     this.header(3);
     ui.clearButtons();
+    const xs = [0x23, 0x7d, 0xd7], hot = ['K', 'E', 'J', 'A', 'V', 'B'];
+    PLAYERS.forEach((p, k) => {
+      const label = p.replace(hot[k].toLowerCase() === p[0].toLowerCase() ? p[0] : hot[k].toLowerCase(), m => '~' + m);
+      ui.addButton(k, xs[k % 3], k < 3 ? 0x6b : 0x8f, 1, label, hot[k], 1, 'Pick your name so your score counts for you.');
+    });
     ui.drawButtons();
-    this.shadowText(0xa0, 0x38, 'You ranked #' + (rank + 1) + (THEME === 'christmas' ? ' in the Christmas Challenge!' : ' on the Top 10 list.'), 'center');
-    this.shadowText(0xa0, 0x4c, 'Please enter your name:', 'center');
-    const x1 = 0x58, x2 = x1 + 0x90, y1 = 0x6c, y2 = 0x84;
-    g.setPage(1);
-    g.shadowRect(x1 + 3, y1 + 3, x2 + 3, y2 + 3);
-    ui.bevel(x1, y1, x2, y2, 0x10, 0x14, 0x18, 1);
-    ui.bevel(x1 + 2, y1 + 2, x2 - 2, y2 - 2, 0x18, 0x14, 0x10, 0);
-    ui.bevel(x1 + 3, y1 + 3, x2 - 3, y2 - 3, 0x10, 0x14, 0x18, 0);
-    ui.bevel(x1 + 4, y1 + 4, x2 - 4, y2 - 4, 0x18, 0x14, 0x10, 0);
+    this.shadowText(0xa0, 0x34, 'You scored ' + score + (level ? ' on level ' + level : '') + '!', 'center');
+    this.shadowText(0xa0, 0x4a, 'Who played?', 'center');
     g.copyPage(1, 2);
-    this.cursorOnTop = false;
     this.drawBalls();
     g.copyPage(1, 0);
     g.palette.set(this.menuPal);
     yield* app.fadeIn();
-    let name = '';
-    sys.flushKeys();
-    // fits the box the way the original checks it: under 0x7e pixels, 16 chars
-    const fit = v => {
-      v = v.replace(/[^\x20-\x7e]/g, '');
-      app.setFont('stop');
-      while (v.length && (v.length > 16 || g.textWidth(v) >= 0x7e)) v = v.slice(0, -1);
-      return v;
-    };
-    const draw = () => {
-      g.textGradient = false;
-      app.setFont('stop');
-      g.bg = 0xff;
-      g.setPage(1);
-      g.fillRect(x1 + 5, y1 + 5, x2 - 5, y2 - 5, 0x14);
-      g.fg = 0x1f; g.text(x1 + 9, y1 + 9, name);
-      g.setGradient(this.ui.hotColor, this.ui.hotStep); g.text(x1 + 8, y1 + 8, name); g.textGradient = false;
-      const cx = x1 + 8 + g.textWidth(name);
-      g.fg = 0x1f;
-      g.draw(cx + 2, y1 + 0xa + 1, app.ballSpr[0], 2);
-      g.draw(cx + 1, y1 + 0xa, app.ballSpr[0], 1);
-      g.copyRect(x1 + 5, y1 + 5, x2 - 5, y2 - 5, 1, 2);
-      g.copyRect(x1 + 5, y1 + 5, x2 - 5, y2 - 5, 1, 0);
-    };
-    const field = app.textField;
-    app.beginTextEntry('');
-    draw();
-    let done = false;
-    while (!done) {
-      this.cursorOnTop = false;
-      this.moveBalls();
-      let changed = false;
-      if (field && document.activeElement === field) {
-        const v = fit(field.value);
-        if (v !== field.value) field.value = v;
-        if (v !== name) { name = v; changed = true; }
-      }
-      while (sys.keyPressed()) {
-        const k = sys.readKey();
-        if (k >= 0x20 && k <= 0x7f && name.length < 16 && g.textWidth(name + String.fromCharCode(k)) < 0x7e) name += String.fromCharCode(k);
-        if (k === 8 && name.length) name = name.slice(0, -1);
-        if (k === 13) done = true;
-        if (field) field.value = name;
-        changed = true;
-      }
-      if (changed) draw();
-      if (!done) yield sys.clock + 20;
-    }
-    app.endTextEntry();
-    if (!name.trim().length) name = 'Anonymous';
-    app.names[rank] = name.slice(0, 16);
-    app.saveSettings();
-    yield* app.wait(app.postScore(app.names[rank], score, level, device), 4000);
+    ui.idle = () => this.moveBalls();
+    const r = yield* ui.dialog();
+    return PLAYERS[r] || PLAYERS[0];
   }
 
   // ---- 0000:181E setup -------------------------------------------------------

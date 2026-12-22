@@ -39,6 +39,10 @@ On a phone or tablet: in menus, tap a button. During play, drag on the game or i
 
 The levels keep their original block layouts, recolored for Christmas: a tree on level 1, red and green mistletoe on level 2, JOY spelled across level 3, a wreath on level 9, and red, green and gold ribbons on the rest. Only plain blocks change color (they all score the same), so play is unchanged; bronze, silver and gold blocks keep their look, except on level 3, where they became plain blocks to make room for JOY (so level 3 is a little easier than the original). The Top 10 screen is titled "Seemann Christmas Challenge". Set `THEME = ''` in `src/xmas.js` to go back to the original colors and title.
 
+## Players and bests
+
+After each game you pick who played from six buttons: Katie, Ellie, Jason, Ann, David and Debra. The Top 10 shows each score's level reached and device (C for a computer, M for a phone or tablet), and under it each player's best score. The worker only accepts those six names; change `PLAYERS` in both `src/config.js` and `worker/worker.js` to edit the list.
+
 ## Shared top 10
 
 The shared table is served by the Cloudflare Worker in `worker/`, deployed at `https://electranoid-scores.jseemann.workers.dev` and set in `src/config.js`. If `SCORE_SERVER` is empty or the Worker can't be reached, each browser keeps its own top 10. To deploy it again or to another account (free plan is enough):
