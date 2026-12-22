@@ -6,6 +6,11 @@ import { Sprite } from './gfx.js';
 import { Picture } from './res.js';
 import { themeLevel } from './xmas.js';
 
+// new-life launch: the ball starts at this fraction of its speed and ramps
+// back to normal over this many frames (about 70 a second)
+const RAMP_START = 0.5;
+const RAMP_FRAMES = 250;
+
 const pad3 = n => String(n).padStart(3, '0');
 
 export class Game {
@@ -917,10 +922,21 @@ export class Game {
     for (let i = 0; i < 7; i++) if (this.sActive[i]) g.copyRectW(this.sx[i], this.sy[i], this.sx[i] + 0xa, this.sy[i] + 8, 5, 1);
 
     // move balls: faster speeds run more passes per frame; enemy shots move once
-    let passes = 4 - this.bSpd[0];
+    let ballPasses = 4 - this.bSpd[0];
+    if (this.rampLeft > 0) {
+      // after a new life's launch the player's balls run at RAMP_START of their
+      // speed, rising evenly to full speed; enemy shots are not slowed
+      const f = 1 - (1 - RAMP_START) * this.rampLeft / RAMP_FRAMES;
+      this.rampLeft--;
+      this.passAcc += ballPasses * f;
+      ballPasses = Math.floor(this.passAcc);
+      this.passAcc -= ballPasses;
+    }
+    let passes = Math.max(1, ballPasses);
     for (; passes > 0; passes--) {
       for (let i = 0; i < 6; i++) {
         if (passes !== 1 && i > 2) continue;
+        if (i <= 2 && ballPasses === 0) continue;
         if (!this.bActive[i]) continue;
         if (this.bStuck[i]) { this.bx[i] = this.px + this.bOff[i]; continue; }
         let movedX = false, movedY = false;
@@ -1397,6 +1413,7 @@ export class Game {
     this.bx[0] = 0xba; this.by[0] = 0xb4;
     this.setAngle(0, 2);
     this.bxc[0] = 1; this.byc[0] = 1; this.bPass[0] = 1; this.bSpd[0] = 2;
+    this.serveRamp = true; this.rampLeft = 0; this.passAcc = 0;
     this.bType.fill(0);
     this.exitOpen = false; this.exitAnim = false;
     this.pelletLast = -1;
@@ -1470,7 +1487,11 @@ export class Game {
       if (launch) {
         if (this.paddleSprite === 0xaf) this.fireLaser();
         else if (this.paddleSprite === 0xa0) this.fireMissile();
-        else this.releaseStuck();
+        else {
+          // first launch of a new life: start slow and ramp up (see RAMP_FRAMES)
+          if (this.serveRamp && this.bStuck[0]) { this.serveRamp = false; this.rampLeft = RAMP_FRAMES; this.passAcc = 0; }
+          this.releaseStuck();
+        }
       }
       if (this.app.takeKey() === 27) this.app.rightClick = true;
       if ((this.playerBallsGone() && !this.exitOpen) || this.paddleKilled) {
